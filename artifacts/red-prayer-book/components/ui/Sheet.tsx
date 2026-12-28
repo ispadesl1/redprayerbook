@@ -1,0 +1,217 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Modal, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CapsuleButton, CircleButton } from "@/components/ui/capsule";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import { usePalette } from "@/hooks/usePalette";
+import { usePresence } from "@/hooks/usePresence";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { EASE_OUT, motion } from "@/theme/motion";
+import { rounded } from "@/theme/spacing";
+import { face } from "@/theme/typography";
+
+const SHEET_MAX_WIDTH = 480;
+const DISMISS_DISTANCE = 90;
+const DISMISS_SPEED = 900;
+
+function Scrim({ onPress }: { onPress: () => void }) {
+  const C = usePalette();
+  return (
+    <View
+      accessible={false}
+      onStartShouldSetResponder={() => true}
+      onResponderRelease={onPress}
+      style={{ flex: 1, backgroundColor: C.scrim }}
+    />
+  );
+}
+
+type SheetProps = {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  footer?: ReactNode;
+};
+
+/**
+ * A bottom sheet over a dimmed page. It enters and leaves from the bottom edge, and the
+ * grabber can be pulled down to close it.
+ */
+export function Sheet(props: SheetProps) {
+  const [mounted, setMounted] = useState(props.open);
+  if (props.open && !mounted) setMounted(true);
+  if (!mounted) return null;
+  return <SheetPanel {...props} setMounted={setMounted} />;
+}
+
+function SheetPanel({ open, onClose, title, children, footer, setMounted }: SheetProps & { setMounted: (mounted: boolean) => void }) {
+  const C = usePalette();
+  const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const { height: screen } = useWindowDimensions();
+  const measured = useRef(false);
+  const height = useSharedValue(screen);
+  const offset = useSharedValue(screen);
+
+  useEffect(() => {
+    if (!open) {
+      offset.value = withTiming(height.value, { duration: reduced ? 0 : motion.sheetOut, easing: EASE_OUT }, (finished) => {
+        if (finished) runOnJS(setMounted)(false);
+      });
+    } else if (measured.current) {
+      offset.value = withTiming(0, { duration: reduced ? 0 : motion.sheetIn, easing: EASE_OUT });
+    }
+  }, [height, offset, open, reduced, setMounted]);
+
+  const drag = Gesture.Pan()
+    .onUpdate((event) => {
+      offset.value = Math.max(0, event.translationY);
+    })
+    .onEnd((event) => {
+      if (event.translationY > DISMISS_DISTANCE || event.velocityY > DISMISS_SPEED) runOnJS(onClose)();
+      else offset.value = withTiming(0, { duration: reduced ? 0 : motion.move, easing: EASE_OUT });
+    });
+
+  const panel = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }));
+  const dim = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, offset.value / Math.max(1, height.value)) }));
+
+  return (
+    <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+      <GestureHandlerRootView style={{ flex: 1, justifyContent: "flex-end", alignItems: "center" }}>
+        <Animated.View style={[{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }, dim]}>
+          <Scrim onPress={onClose} />
+        </Animated.View>
+        <Animated.View
+          accessibilityViewIsModal
+          onAccessibilityEscape={onClose}
+          onLayout={(event) => {
+            const next = event.nativeEvent.layout.height;
+            height.value = next;
+            if (measured.current) return;
+            measured.current = true;
+            offset.value = next;
+            offset.value = withTiming(0, { duration: reduced ? 0 : motion.sheetIn, easing: EASE_OUT });
+          }}
+          style={[
+            {
+              width: "100%",
+              maxWidth: SHEET_MAX_WIDTH,
+              maxHeight: screen - Math.max(insets.top, 24) - 8,
+              gap: 10,
+              paddingTop: 5,
+              paddingHorizontal: 15,
+              paddingBottom: Math.max(insets.bottom, 16),
+              backgroundColor: C.paper2,
+              borderWidth: 1,
+              borderColor: C.rule2,
+              borderRadius: rounded.sheet,
+            },
+            panel,
+          ]}
+        >
+          <GestureDetector gesture={drag}>
+            <View style={{ gap: 10 }}>
+              <View style={{ height: 20, alignItems: "center", justifyContent: "center" }}>
+                <View style={{ width: 44, height: 5, borderRadius: rounded.capsule, backgroundColor: C.ink2 }} />
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <Text accessibilityRole="header" style={[face("medium", 24, C.ink), { flex: 1 }]}>
+                  {title}
+                </Text>
+                <CircleButton icon="close" label={`Close ${title}`} onPress={onClose} fill={C.paper} />
+              </View>
+            </View>
+          </GestureDetector>
+          <ScrollView bounces={false} showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>
+            {children}
+          </ScrollView>
+          {footer}
+        </Animated.View>
+      </GestureHandlerRootView>
+    </Modal>
+  );
+}
+
+/** A centered question over a dimmed page. It fades and never moves. */
+export function Dialog({
+  open,
+  onClose,
+  icon,
+  title,
+  body,
+  note,
+  confirm,
+  onConfirm,
+  cancel,
+}: {
+  open: boolean;
+  onClose: () => void;
+  icon: IconName;
+  title: string;
+  body: string;
+  note?: string;
+  confirm: string;
+  onConfirm: () => void;
+  cancel: string;
+}) {
+  const C = usePalette();
+  const insets = useSafeAreaInsets();
+  const { mounted, progress } = usePresence(open, motion.fade, motion.fade);
+  const fade = useAnimatedStyle(() => ({ opacity: progress.value }));
+  if (!mounted) return null;
+  return (
+    <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+      <Animated.View style={[{ flex: 1 }, fade]}>
+        <View style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}>
+          <Scrim onPress={onClose} />
+        </View>
+        <View
+          pointerEvents="box-none"
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            paddingHorizontal: 20,
+            paddingTop: Math.max(insets.top, 20),
+            paddingBottom: Math.max(insets.bottom, 20),
+          }}
+        >
+          <View
+            accessibilityViewIsModal
+            onAccessibilityEscape={onClose}
+            style={{
+              width: "100%",
+              maxWidth: 350,
+              maxHeight: "100%",
+              backgroundColor: C.paper2,
+              borderWidth: 2,
+              borderColor: C.rule2,
+              borderRadius: rounded.dialog,
+              overflow: "hidden",
+            }}
+          >
+            <ScrollView
+              bounces={false}
+              style={{ flexGrow: 0 }}
+              contentContainerStyle={{ alignItems: "center", gap: 10, paddingTop: 20, paddingHorizontal: 16, paddingBottom: 16 }}
+            >
+              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" }}>
+                <Icon name={icon} size={22} color={C.rubric} />
+              </View>
+              <Text accessibilityRole="header" style={[face("medium", 24, C.ink), { textAlign: "center" }]}>
+                {title}
+              </Text>
+              <Text style={[face("regular", 16, C.ink, 1.35), { textAlign: "center" }]}>{body}</Text>
+              {note ? <Text style={[face("italic", 14, C.ink2), { textAlign: "center" }]}>{note}</Text> : null}
+              <CapsuleButton label={confirm} onPress={onConfirm} tone="warning" height={50} size={17} style={{ alignSelf: "stretch" }} />
+              <CapsuleButton label={cancel} onPress={onClose} height={50} size={17} style={{ alignSelf: "stretch" }} />
+            </ScrollView>
+          </View>
+        </View>
+      </Animated.View>
+    </Modal>
+  );
+}

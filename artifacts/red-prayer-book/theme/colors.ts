@@ -20,6 +20,7 @@ export type Palette = {
   candlelightAmber: string;
   ashWhite: string;
   liturgicalGreen: string;
+  progressTrack: string;
   martyrRed: string;
   surface: string;
   surfaceElevated: string;
@@ -54,6 +55,7 @@ const light: Palette = {
   candlelightAmber: "#9B1C1C",
   ashWhite: "#F5EFE3",
   liturgicalGreen: "#3E5344",
+  progressTrack: "#857562",
   martyrRed: "#9B1C1C",
   surface: "#F5EFE3",
   surfaceElevated: "#EEE5D4",
@@ -87,7 +89,8 @@ const night: Palette = {
   iconGold: "#E08A7E",
   candlelightAmber: "#E08A7E",
   ashWhite: "#F6EDE0",
-  liturgicalGreen: "#CDBBA4",
+  liturgicalGreen: "#A9C2AE",
+  progressTrack: "#8E7C68",
   martyrRed: "#E08A7E",
   surface: "#1C1814",
   surfaceElevated: "#2A241C",

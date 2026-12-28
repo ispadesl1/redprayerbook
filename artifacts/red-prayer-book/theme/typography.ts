@@ -1,3 +1,5 @@
+import type { TextStyle } from "react-native";
+
 export const fonts = {
   regular: "EBGaramond_400Regular",
   medium: "EBGaramond_500Medium",
@@ -33,3 +35,8 @@ export const type = {
     fontVariant: ["small-caps" as const],
   },
 } as const;
+
+/** One line of type: a named face, a size, a color, and leading as a multiple of the size. */
+export function face(font: keyof typeof fonts, size: number, color: string, leading = 1.3): TextStyle {
+  return { fontFamily: fonts[font], fontSize: size, lineHeight: Math.round(size * leading), color };
+}
