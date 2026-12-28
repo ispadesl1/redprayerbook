@@ -53,6 +53,14 @@ export function prayerLine(prayer: Prayer): string {
   return [about, page].filter(Boolean).join(" · ");
 }
 
+/** "Morning and midday prayed today", or the three rules when none has been prayed yet. */
+export function prayedLine(prayed: readonly RuleId[] = []): string {
+  const names = RULE_IDS.filter((id) => prayed.includes(id)).map((id) => RULE_LABELS[id]);
+  if (names.length === 0) return "Morning, midday and evening";
+  if (names.length === RULE_IDS.length) return "All three prayed today";
+  return `${names.map((name, index) => (index === 0 ? name : name.toLowerCase())).join(" and ")} prayed today`;
+}
+
 export function ruleForHour(hour: number): RuleId {
   if (hour < 11) return "morning";
   if (hour < 17) return "midday";

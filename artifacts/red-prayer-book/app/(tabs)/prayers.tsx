@@ -2,9 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { IconRow, RowCard } from "@/components/ui/IconRow";
 import { ManuscriptScroll, SmallCaps, TocRow, useFrame, useMotion } from "@/components/ui/manuscript";
 import { usePalette } from "@/hooks/usePalette";
+import { useToday } from "@/hooks/useToday";
 import { getPrayerBySlug, PRAYER_SECTIONS, type Prayer, type PrayerSection } from "@/lib/prayers";
+import { localYmd, usePrefs } from "@/lib/prefs";
+import { prayedLine } from "@/lib/rules";
 import { EASE_OUT, motion } from "@/theme/motion";
 import { fonts } from "@/theme/typography";
 
@@ -78,6 +82,8 @@ function SectionBlock({
 export default function Prayers() {
   const C = usePalette();
   const { showMargin } = useFrame();
+  const today = localYmd(useToday());
+  const prayed = usePrefs((state) => state.prayedRules[today]);
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(PRAYER_SECTIONS[0]?.id ?? null);
   const needle = query.trim().toLowerCase();
@@ -125,7 +131,12 @@ export default function Prayers() {
       <Text style={{ fontFamily: fonts.italic, fontSize: 17, color: C.ink2, textAlign: "center", marginTop: 6 }}>
         {PRAYER_SECTIONS.reduce((sum, section) => sum + section.prayers.length, 0)} prayers in {PRAYER_SECTIONS.length} parts
       </Text>
-      <View style={{ flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: C.ink2, minHeight: 48, marginTop: 18, marginBottom: 8 }}>
+      <View style={{ marginTop: 18 }}>
+        <RowCard>
+          <IconRow icon="cross" title="My prayer rule" detail={prayedLine(prayed)} onPress={() => router.push("/rule?from=prayers" as never)} />
+        </RowCard>
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: C.ink2, minHeight: 48, marginTop: 10, marginBottom: 8 }}>
         <Text style={{ color: C.ink2, marginRight: 8, fontSize: 16, fontFamily: fonts.regular, lineHeight: 20 }}>⌕</Text>
         <TextInput
           value={query}
