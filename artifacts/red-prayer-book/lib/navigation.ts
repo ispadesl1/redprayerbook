@@ -22,5 +22,6 @@ type Place = keyof typeof PLACES;
 
 /** The page a Back button names, from the `from` in the address. */
 export function placeFrom(from: unknown, usual: Place) {
-  return PLACES[typeof from === "string" && from in PLACES ? (from as Place) : usual];
+  const named = (Object.keys(PLACES) as Place[]).find((place) => place === from);
+  return PLACES[named ?? usual];
 }
