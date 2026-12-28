@@ -202,6 +202,23 @@ export function CircleButton({
 const SEGMENT_PAD = 4;
 const markerShape = { top: 3, bottom: 3, borderRadius: rounded.capsule } as const;
 
+/** The filled capsule behind the chosen segment. It is mounted once the width is known, so it starts in place. */
+function SegmentMarker({ index, width }: { index: number; width: number }) {
+  const C = usePalette();
+  const reduced = useReducedMotion();
+  const position = useSharedValue(index);
+  useEffect(() => {
+    position.value = reduced ? index : withTiming(index, { duration: motion.move, easing: EASE_OUT });
+  }, [index, position, reduced]);
+  const place = useAnimatedStyle(() => ({ transform: [{ translateX: position.value * (width + SEGMENT_PAD) }] }), [width]);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: "absolute", left: SEGMENT_PAD, width, ...markerShape, backgroundColor: C.rubric }, place]}
+    />
+  );
+}
+
 export function Segmented<T extends string>({
   options,
   value,
@@ -214,18 +231,9 @@ export function Segmented<T extends string>({
   label: string;
 }) {
   const C = usePalette();
-  const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
   const index = Math.max(0, options.findIndex((option) => option.value === value));
   const segment = width > 0 ? (width - SEGMENT_PAD * (options.length + 1)) / options.length : 0;
-  const position = useSharedValue(index);
-  useEffect(() => {
-    position.value = reduced ? index : withTiming(index, { duration: motion.move, easing: EASE_OUT });
-  }, [index, position, reduced]);
-  const marker = useAnimatedStyle(
-    () => ({ transform: [{ translateX: position.value * (segment + SEGMENT_PAD) }] }),
-    [segment],
-  );
   return (
     <View
       accessibilityRole="radiogroup"
@@ -236,12 +244,7 @@ export function Segmented<T extends string>({
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         style={{ minHeight: 46, flexDirection: "row", gap: SEGMENT_PAD, paddingHorizontal: SEGMENT_PAD }}
       >
-        {segment > 0 ? (
-          <Animated.View
-            pointerEvents="none"
-            style={[{ position: "absolute", left: SEGMENT_PAD, width: segment, ...markerShape, backgroundColor: C.rubric }, marker]}
-          />
-        ) : null}
+        {segment > 0 ? <SegmentMarker index={index} width={segment} /> : null}
         {options.map((option) => {
           const selected = option.value === value;
           const choose = () => onChange(option.value);
