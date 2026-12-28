@@ -11,6 +11,9 @@ import { hitTarget, rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
 import type { Palette } from "@/theme/colors";
 
+/** Labels in small capsules stop growing here, so that they still fit beside their neighbors. */
+const CAPSULE_TEXT_MAX = 1.6;
+
 export type Tone = "filled" | "outlined" | "soft" | "tinted" | "quiet" | "plain" | "warning";
 
 function toneColors(C: Palette, tone: Tone) {
@@ -144,7 +147,7 @@ export function Pill({
         }}
       >
         {icon ? <Icon name={icon} size={iconSize} color={colors.text} stroke={1.8} /> : null}
-        <Text numberOfLines={1} style={[face("semibold", size, colors.text), { flexShrink: 1, textAlign: "center" }]}>
+        <Text numberOfLines={1} maxFontSizeMultiplier={CAPSULE_TEXT_MAX} style={[face("semibold", size, colors.text), { flexShrink: 1, textAlign: "center" }]}>
           {label}
         </Text>
         {iconAfter ? <Icon name={iconAfter} size={iconSize} color={colors.text} stroke={1.8} /> : null}
@@ -264,7 +267,10 @@ export function Segmented<T extends string>({
               {selected && segment === 0 ? (
                 <View style={{ position: "absolute", left: 0, right: 0, ...markerShape, backgroundColor: C.rubric }} />
               ) : null}
-              <Text style={[face(selected ? "semibold" : "medium", 16, selected ? C.onRubric : C.ink2), { textAlign: "center" }]}>
+              <Text
+                maxFontSizeMultiplier={CAPSULE_TEXT_MAX}
+                style={[face(selected ? "semibold" : "medium", 16, selected ? C.onRubric : C.ink2), { textAlign: "center" }]}
+              >
                 {option.label}
               </Text>
             </PressableScale>

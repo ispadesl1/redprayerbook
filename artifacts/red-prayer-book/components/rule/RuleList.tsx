@@ -384,7 +384,9 @@ function RuleRow({
               backgroundColor: C.paper,
             }}
           >
-            <Text style={face("semibold", 14, C.rubric)}>{index + 1}</Text>
+            <Text maxFontSizeMultiplier={1.5} style={face("semibold", 14, C.rubric)}>
+              {index + 1}
+            </Text>
           </View>
         )}
         <View style={{ flex: 1, gap: 1, paddingVertical: reordering ? 6 : 8 }}>

@@ -22,6 +22,7 @@ export function SearchField({
 }) {
   const C = usePalette();
   const [focused, setFocused] = useState(false);
+  const closes = Boolean(onClose || value);
   return (
     <View
       style={{
@@ -30,7 +31,7 @@ export function SearchField({
         alignItems: "center",
         gap: 8,
         paddingLeft: 14,
-        paddingRight: 1,
+        paddingRight: closes ? 1 : 14,
         borderRadius: rounded.capsule,
         borderWidth: 1,
         borderColor: focused ? C.rubric : C.rule2,
@@ -53,11 +54,11 @@ export function SearchField({
         onBlur={() => setFocused(false)}
         style={[
           face("regular", 17, C.ink),
-          { flex: 1, minHeight: hitTarget, paddingVertical: 8 },
-          Platform.OS === "web" ? ({ outlineStyle: "none", caretColor: C.rubric } as object) : null,
+          { flex: 1, minWidth: 0, minHeight: hitTarget, paddingVertical: 8 },
+          Platform.OS === "web" ? ({ outlineStyle: "none", caretColor: C.rubric, textOverflow: "ellipsis" } as object) : null,
         ]}
       />
-      {onClose || value ? (
+      {closes ? (
         <CircleButton icon="close" label={onClose ? "Close search" : "Clear search"} iconSize={16} onPress={onClose ?? (() => onChange(""))} />
       ) : null}
     </View>

@@ -267,7 +267,9 @@ function PrayerText({ prayer, number }: { prayer: Prayer; number: number }) {
     <>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <View style={{ minWidth: 28, minHeight: 28, alignItems: "center", justifyContent: "center", borderRadius: rounded.capsule, backgroundColor: C.rubric }}>
-          <Text style={face("semibold", 14, C.onRubric)}>{number}</Text>
+          <Text maxFontSizeMultiplier={1.5} style={face("semibold", 14, C.onRubric)}>
+            {number}
+          </Text>
         </View>
         <View style={{ flex: 1, gap: 1 }}>
           <Text accessibilityRole="header" style={face("medium", 22, C.ink, 1.15)}>

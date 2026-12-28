@@ -62,7 +62,17 @@ export function WeekStrip({
             {...({ "aria-pressed": on } as object)}
             style={{ flex: 1, minHeight: 50, paddingHorizontal: 1, borderRadius: rounded.capsule }}
           >
-            <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 1, borderRadius: rounded.capsule, backgroundColor: on ? C.rubric : "transparent" }}>
+            <View
+              style={{
+                flexGrow: 1,
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 1,
+                paddingVertical: 3,
+                borderRadius: rounded.capsule,
+                backgroundColor: on ? C.rubric : "transparent",
+              }}
+            >
               <Text numberOfLines={1} maxFontSizeMultiplier={1.6} style={face("medium", 12, on ? C.onRubric : C.ink2, 1.2)}>
                 {WEEKDAYS[date.getDay()][0]}
               </Text>

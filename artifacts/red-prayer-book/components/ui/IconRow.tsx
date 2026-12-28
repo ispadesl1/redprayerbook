@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { Card, CardRule } from "@/components/ui/cards";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { PressableScale } from "@/components/ui/PressableScale";
+import { useLargeText } from "@/hooks/useLargeText";
 import { usePalette } from "@/hooks/usePalette";
 import { face } from "@/theme/typography";
 
@@ -43,6 +44,8 @@ export function IconRow({
   children?: ReactNode;
 }) {
   const C = usePalette();
+  const large = useLargeText();
+  const below = detail ?? (large ? value : undefined);
   const content = (
     <>
       <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" }}>
@@ -56,9 +59,9 @@ export function IconRow({
       </View>
       <View style={{ flex: 1, gap: 1, paddingVertical: 2 }}>
         <Text style={face("medium", 17, leaves ? C.rubric : C.ink, 1.15)}>{title}</Text>
-        {detail ? <Text style={face("italic", 13, C.ink2, 1.2)}>{detail}</Text> : null}
+        {below ? <Text style={face("italic", 13, C.ink2, 1.2)}>{below}</Text> : null}
       </View>
-      {value ? (
+      {value && !large ? (
         <Text numberOfLines={1} style={[face("italic", 14, C.ink2), { maxWidth: 110, textAlign: "right" }]}>
           {value}
         </Text>

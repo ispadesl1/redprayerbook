@@ -7,6 +7,7 @@ import { Eyebrow } from "@/components/ui/cards";
 import { Icon } from "@/components/ui/Icon";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { useFrame } from "@/components/ui/manuscript";
+import { useLargeText } from "@/hooks/useLargeText";
 import { usePalette } from "@/hooks/usePalette";
 import { hitTarget, layout, rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
@@ -32,8 +33,8 @@ export function useDockInset(): number {
  * list would leave no room to read it. The page then scrolls as a whole.
  */
 export function useRoomForFixedHeader(): boolean {
-  const { height, fontScale } = useWindowDimensions();
-  return height >= 620 && fontScale <= 1.3;
+  const large = useLargeText();
+  return useWindowDimensions().height >= 620 && !large;
 }
 
 /** One reading column on paper, kept clear of the status bar and the screen edges. */
