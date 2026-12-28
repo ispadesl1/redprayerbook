@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Red Prayer Book · Vellum (prototype)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{
+  --paper:#F5EFE3; --paper-2:#EEE5D4; --ink:#1F1A16; --ink-2:#574C42; --rubric:#9B1C1C; --rule:#D8CAB2; --rule-2:#C4B293;
+  --tab-h:58px; --serif:"EB Garamond",Georgia,serif; --read-step:0;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--paper);-webkit-text-size-adjust:100%}
+body{font-family:var(--serif);color:var(--ink);background:var(--paper);font-size:18px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.sc{font-variant-caps:all-small-caps;letter-spacing:.06em;font-feature-settings:"c2sc","smcp"}
+.red{color:var(--rubric)}
+.it{font-style:italic}
+:focus-visible{outline:2px solid var(--rubric);outline-offset:3px;border-radius:2px}
+
+/* ---------- Shell ---------- */
+.shell{min-height:100dvh}
+main{padding:0 22px calc(var(--tab-h) + env(safe-area-inset-bottom) + 40px);max-width:640px;margin:0 auto}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--paper);border-top:1px solid var(--rule);
+  padding-bottom:env(safe-area-inset-bottom);display:flex;justify-content:center}
+.tabs nav{display:grid;grid-template-columns:repeat(5,1fr);width:100%;max-width:640px}
+.tab{height:var(--tab-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;color:var(--ink-2);position:relative;transition:color 150ms ease-out}
+.tab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4}
+.tab[data-active]{color:var(--rubric)}
+.tab[data-active]::before{content:"";position:absolute;top:-1px;left:30%;right:30%;height:2px;background:var(--rubric)}
+.side{display:none}
+.margin{display:none}
+
+/* Desktop: contents sidebar + text column + marginalia */
+@media (min-width:1100px){
+  .lede{font-size:28px}
+  .tabs{display:none}
+  .shell{display:grid;grid-template-columns:260px minmax(0,1fr);}
+  .side{display:flex;flex-direction:column;position:sticky;top:0;height:100dvh;padding:40px 28px;border-right:1px solid var(--rule);background:var(--paper-2)}
+  .side .brand{font-size:26px;line-height:1.1;color:var(--rubric);margin-bottom:4px}
+  .side .brand-sub{font-size:15px;color:var(--ink-2);font-style:italic;margin-bottom:36px}
+  .side a.tab{flex-direction:row;justify-content:flex-start;height:auto;padding:9px 0;font-size:19px;gap:12px}
+  .side a.tab::before{display:none}
+  .side a.tab[data-active]{color:var(--rubric)}
+  .side a.tab[data-active]::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--rubric);margin-left:auto}
+  .side .foot{margin-top:auto;font-size:15px;color:var(--ink-2);font-style:italic}
+  main{padding:56px 48px 80px;max-width:none;margin:0;display:grid;grid-template-columns:minmax(0,640px) 280px;gap:64px;justify-content:center}
+  .margin{display:block;padding-top:8px;border-left:1px solid var(--rule);padding-left:32px;align-self:start;position:sticky;top:56px}
+  body[data-route=prayer] main, body[data-route=prayers] main{grid-template-columns:minmax(0,660px) 240px}
+}
+
+/* ---------- Pieces ---------- */
+.press{transition:transform var(--press) var(--ease-out),background-color 150ms ease-out}
+.press:active{transform:scale(.97)}
+.row-press{transition:background-color 120ms ease-out}
+.row-press:active{background-color:rgba(155,28,28,.06)}
+.head{padding-top:calc(env(safe-area-inset-top) + 28px);padding-bottom:6px;text-align:center}
+.date{font-size:17px;color:var(--ink-2)}
+.orn{display:flex;align-items:center;gap:12px;color:var(--rubric);margin:22px 0;font-size:15px}
+.orn::before,.orn::after{content:"";flex:1;height:1px;background:var(--rule-2)}
+h1{font-weight:500;font-size:34px;line-height:1.15;letter-spacing:-.005em}
+h2{font-weight:500;font-size:15px}
+.label{font-size:16px;color:var(--rubric);display:block;margin-bottom:6px}
+.lede{font-size:23px;line-height:1.45}
+.drop::first-letter{float:left;font-size:3.35em;line-height:.86;padding:.06em .08em 0 0;color:var(--rubric);font-weight:500}
+.plate{float:right;width:96px;margin:4px 0 8px 18px;padding:4px;border:1px solid var(--rule-2);background:#fff8ec}
+.plate img{display:block;width:100%;height:auto}
+.plate figcaption{font-size:12.5px;line-height:1.25;color:var(--ink-2);text-align:center;margin-top:5px;font-style:italic}
+.clear{clear:both}
+.section{margin-top:8px}
+.hourstrip{display:flex;flex-wrap:wrap;gap:0 2px;margin:12px 0 0 -8px}
+.hourstrip::-webkit-scrollbar{display:none}
+.hourstrip button{flex:none;padding:6px 8px;min-height:40px;font-size:17px;color:var(--ink-2);border-bottom:1px solid transparent;transition:color 150ms ease-out,border-color 150ms ease-out}
+.hourstrip button[aria-pressed=true]{color:var(--rubric);border-bottom-color:var(--rubric)}
+.verse{font-style:italic;font-size:19px;margin-top:10px}
+.ref{font-size:15px;color:var(--ink-2);margin-top:2px}
+.more{display:inline-flex;align-items:center;gap:6px;margin-top:12px;color:var(--rubric);font-size:18px;min-height:44px}
+.toc{list-style:none;padding:0}
+.toc li a{display:flex;align-items:baseline;gap:8px;min-height:48px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:19px}
+.toc li a .lead{flex:1;border-bottom:1px dotted var(--rule-2);transform:translateY(-5px)}
+.toc .pg{font-variant-numeric:oldstyle-nums;color:var(--ink-2);font-size:17px}
+.fastline{font-size:19px}
+.rules{padding-left:1.1em;margin-top:6px;color:var(--ink-2);font-size:17px}
+.rules li{margin:3px 0}
+
+/* Prayer book */
+.search{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--ink-2);margin:6px 0 10px;min-height:48px}
+.search input{flex:1;border:0;background:transparent;font:inherit;font-size:19px;color:var(--ink);outline:none;min-width:0}
+.search input::placeholder{color:#7d7064}
+.search svg{width:18px;height:18px;stroke:var(--ink-2);fill:none;stroke-width:1.5}
+.sec{border-bottom:1px solid var(--rule)}
+.sec>button{display:flex;align-items:baseline;gap:14px;width:100%;text-align:left;min-height:56px;padding:14px 0}
+.sec .num{width:32px;color:var(--rubric);font-size:17px;flex:none}
+.sec .t{flex:1;font-size:21px}
+.sec .c{font-size:16px;color:var(--ink-2)}
+.sec .chev{width:12px;height:12px;stroke:var(--ink-2);fill:none;stroke-width:1.5;transition:transform 220ms var(--ease-out);align-self:center}
+.sec[data-open] .chev{transform:rotate(90deg)}
+.sec .body{display:grid;grid-template-rows:0fr;transition:grid-template-rows 240ms var(--ease-out)}
+.sec[data-open] .body{grid-template-rows:1fr}
+.sec .body>div{overflow:hidden}
+.sec ul{list-style:none;padding:0 0 12px 46px}
+.sec li a{display:flex;align-items:baseline;gap:8px;padding:9px 0;min-height:44px}
+.sec li .pt{font-size:19px}
+.sec li .ps{display:block;font-size:15.5px;font-style:italic;color:var(--ink-2)}
+.sec li .lead{flex:1;border-bottom:1px dotted var(--rule-2);transform:translateY(-5px);min-width:16px}
+.sec li .pg{font-variant-numeric:oldstyle-nums;color:var(--ink-2);font-size:16px}
+.empty{padding:28px 0;color:var(--ink-2);font-style:italic}
+
+/* Reading */
+.bar{position:sticky;top:0;z-index:5;background:var(--paper);display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 0 6px;margin:0 -22px;padding-left:12px;padding-right:12px;border-bottom:1px solid var(--rule)}
+.bar .back{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 8px;color:var(--rubric);font-size:18px;flex:1}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--ink-2)}
+.ib svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4}
+.ib[aria-pressed=true]{color:var(--rubric)} .ib[aria-pressed=true] svg{fill:currentColor}
+.ib.txt{font-size:18px}
+.title{text-align:center;padding:34px 0 4px}
+.title .sub{font-style:italic;color:var(--ink-2);font-size:19px;margin-top:6px}
+.title .pg{font-size:15px;color:var(--ink-2);margin-top:6px}
+.rubric{color:var(--rubric);font-style:italic;font-size:calc(18px + var(--read-step)*1.5px);line-height:1.5;margin:0 0 18px}
+.rubric-inline{color:var(--rubric);font-style:italic}
+.text{font-size:calc(20.5px + var(--read-step)*1.5px);line-height:1.62;hyphens:manual}
+.text p{margin:0 0 .9em}
+.text p:first-child{display:flow-root}
+.text p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:.07em .08em 0 0;color:var(--rubric)}
+.text ol{padding-left:1.3em} .text li{margin:.3em 0}
+.amen{text-align:center;color:var(--rubric);margin:24px 0}
+.next{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--rule);padding:16px 0;min-height:64px;gap:12px}
+.next .n{font-size:15px;color:var(--ink-2)}
+.next .nt{font-size:20px;color:var(--rubric)}
+
+/* Calendar */
+.seg{display:inline-flex;gap:18px;font-size:18px;margin-top:10px}
+.seg button{min-height:44px;padding:0 2px;color:var(--ink-2);border-bottom:1px solid transparent}
+.seg button[aria-pressed=true]{color:var(--rubric);border-bottom-color:var(--rubric)}
+.mhead{display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px}
+.mhead h2{font-size:26px;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;max-width:470px;margin:0 auto}
+.legend{max-width:470px;margin-left:auto;margin-right:auto}
+.grid .dow{font-size:15px;color:var(--ink-2);padding:6px 0}
+.grid .dow.sun{color:var(--rubric)}
+.cell{aspect-ratio:1/1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:20px;font-variant-numeric:oldstyle-nums;border-radius:50%;position:relative;transition:background-color 150ms ease-out}
+.cell.sun{color:var(--rubric)}
+.cell .mk{height:5px;display:flex;gap:3px}
+.cell .mk i{width:5px;height:5px;border-radius:50%;display:block}
+.mk .strict{background:var(--rubric)} .mk .fish{border:1px solid var(--rubric)} .mk .weekly{background:var(--ink-2)}
+.mk .feast{background:none;width:auto!important;height:auto!important;font-style:normal;font-size:11px;line-height:5px;color:var(--rubric)}
+.cell[aria-current=date]{outline:1px solid var(--rubric);outline-offset:-3px}
+.cell[aria-selected=true]{background:var(--rubric);color:#FBF5EA}
+.cell[aria-selected=true] .mk i{background:#FBF5EA;border-color:#FBF5EA}
+.cell[aria-selected=true] .feast{color:#FBF5EA}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px;color:var(--ink-2);margin:14px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.dayentry{margin-top:26px;border-top:1px solid var(--rule-2);padding-top:18px}
+.dayentry h3{font-weight:500;font-size:26px;line-height:1.2;margin:2px 0 8px}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:18px;margin-top:12px}
+.dl dt{color:var(--rubric)}
+.dl dd{margin:0}
+.tag{font-size:14px;color:var(--ink-2);font-style:italic}
+.stub{padding:80px 0;text-align:center;color:var(--ink-2);font-style:italic}
+
+/* day-entry swap: crossfade, short */
+.fade-in{animation:fi 200ms var(--ease-out)}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (min-width:1100px){ .bar{margin:0;border-bottom:1px solid var(--rule);padding:0 0 8px} .head{padding-top:0} }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side" aria-label="Contents">
+    <div class="brand sc">The Red Prayer Book</div>
+    <div class="brand-sub">A pocket prayer book for Orthodox Christians</div>
+    <div id="sidenav"></div>
+    <div class="foot" id="sidefoot"></div>
+  </aside>
+  <main id="app"></main>
+</div>
+<div class="tabs"><nav aria-label="Main" id="tabnav"></nav></div>
+<script>window.V={};</script>
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script>
+(function(){
+const {D,NOW,MONTHS,DOW,ymd,esc,currentHour,clock,fastFor,dayInfo,monthCells,prayer,nextPrayer,paras,state}=RP;
+const I={
+  home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8H4z"/><path d="M10 19v-5h4v5"/></svg>',
+  prayers:'<svg viewBox="0 0 24 24"><path d="M12 3v18M7 8h10M9 16l6-2"/></svg>',
+  calendar:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  bible:'<svg viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 012 2v12a2 2 0 00-2-2H4zM20 5h-6a2 2 0 00-2 2v12a2 2 0 012-2h6z"/></svg>',
+  you:'<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg>',
+  bm:'<svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></svg>',
+  chev:'<svg viewBox="0 0 12 12"><path d="M4 2l4 4-4 4"/></svg>',
+  search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>',
+};
+const TABS=[['home','Home'],['prayers','Prayers'],['calendar','Calendar'],['bible','Bible'],['you','You']];
+document.getElementById('tabnav').innerHTML=TABS.map(([k,l])=>`<a class="tab sc" href="#${k}" data-tab="${k}">${I[k]}<span>${l}</span></a>`).join('');
+document.getElementById('sidenav').innerHTML=TABS.map(([k,l])=>`<a class="tab" href="#${k}" data-tab="${k}">${l}</a>`).join('');
+const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+const hour=currentHour(), fast=fastFor(NOW);
+const today=`${DOW[NOW.getDay()]}, ${NOW.getDate()} ${MONTHS[NOW.getMonth()]} ${NOW.getFullYear()}`;
+document.getElementById('sidefoot').innerHTML=`${today}<br>${esc(hour.name)} · ${clock()}`;
+
+function hourBlock(){
+  return `<span class="label sc">The hour · ${clock()}</span>
+  <h2 style="font-size:27px;font-weight:500;line-height:1.2">${esc(hour.name)} <span class="it" style="font-size:19px;color:var(--ink-2)">${esc(hour.greek)}</span></h2>
+  <div class="it" style="color:var(--ink-2);font-size:18px">${esc(hour.subtitle)} · ${esc(hour.time)}</div>
+  <div class="hourstrip" role="group" aria-label="Hours of prayer">${D.hours.map(h=>`<button class="sc" aria-pressed="${h.id===hour.id}" data-hour="${h.id}">${esc(h.name)}</button>`).join('')}</div>
+  <p class="verse" class="hverse">“${esc(hour.verse)}”</p><div class="ref" class="href">${esc(hour.ref)}</div>
+  <a class="more press" href="#hours">Pray ${esc(hour.name)} ›</a>`;
+}
+function fastBlock(){
+  return `<span class="label sc">The fast</span>
+  <p class="fastline">${esc(fast.name)}, day ${fast.day} of ${fast.total}.</p>
+  <p class="fastline it">${DOW[NOW.getDay()]}: ${esc(fast.today)}.</p>
+  <ul class="rules">${D.fast.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`;
+}
+const S={};
+S.home=()=>`
+ <div>
+  <header class="head"><div class="date sc">${today}</div></header>
+  <div class="orn" aria-hidden="true">✠</div>
+  <span class="label sc">Today’s prayer</span>
+  <figure class="plate"><img src="img/st-nicholas-crop.png" alt="Icon of St Nicholas"><figcaption>St Nicholas</figcaption></figure>
+  <p class="lede drop">${esc(D.todaysPrayer)}</p>
+  <div class="clear"></div>
+  <div class="orn" aria-hidden="true">✠</div>
+  <section class="mobile-only" id="m-hour">${hourBlock()}</section>
+  <div class="orn mobile-only" aria-hidden="true">✠</div>
+  <section class="mobile-only">${fastBlock()}</section>
+  <div class="orn mobile-only" aria-hidden="true">✠</div>
+  <span class="label sc">The rule of prayer</span>
+  <ul class="toc">
+   ${[['Morning Prayers','#prayer/morning-trisagion',5],['Evening Prayers','#prayer/evening-trisagion',10],['The Nicene Creed','#prayer/the-creed',7],['Psalm 50','#prayer/psalm-50',27],['Orthodox Calendar','#calendar',''],['Bookmarks','#bookmarks','']].map(([t,h,p])=>`<li><a class="row-press" href="${h}"><span>${t}</span><span class="lead"></span><span class="pg">${p?'p. '+p:'›'}</span></a></li>`).join('')}
+  </ul>
+  <div class="orn" aria-hidden="true">✠</div>
+  <span class="label sc">For particular needs</span>
+  <ul class="toc">${D.homeLinks.map(([t,s])=>{const p=prayer(s);return `<li><a class="row-press" href="#prayer/${s}"><span>${esc(t)}</span><span class="lead"></span><span class="pg">p. ${p?.page??''}</span></a></li>`}).join('')}</ul>
+ </div>
+ <aside class="margin">${hourBlock()}<div class="orn" aria-hidden="true">✠</div>${fastBlock()}</aside>`;
+
+function secList(f=''){
+  const ql=f.trim().toLowerCase(); let any=false;
+  const html=D.sections.map((s,i)=>{
+    const ps=s.prayers.filter(p=>!ql||(p.title+' '+p.subtitle).toLowerCase().includes(ql));
+    if(!ps.length) return ''; any=true;
+    const open=ql||state.open.includes(s.id);
+    return `<div class="sec" data-section="${s.id}" ${open?'data-open':''}>
+      <button data-act="toggleSection" data-arg="${s.id}" aria-expanded="${!!open}"><span class="num">${ROM[i]}</span><span class="t">${esc(s.title)}</span><span class="c">${ps.length}</span>${I.chev.replace('<svg','<svg class="chev"')}</button>
+      <div class="body"><div><ul>${ps.map(p=>`<li><a class="row-press" href="#prayer/${p.slug}"><span><span class="pt">${esc(p.title)}</span>${p.subtitle?`<span class="ps">${esc(p.subtitle)}</span>`:''}</span><span class="lead"></span><span class="pg">${p.page??''}</span></a></li>`).join('')}</ul></div></div></div>`;
+  }).join('');
+  return any?html:`<p class="empty">Nothing in the book matches “${esc(f)}”.</p>`;
+}
+S.prayers=()=>`<div>
+  <header class="head"><h1>The Prayer Book</h1><div class="it" style="color:var(--ink-2);margin-top:6px">${RP.allPrayers.length} prayers in ${D.sections.length} parts</div></header>
+  <label class="search">${I.search}<input data-search type="search" placeholder="Search the prayers" value="${esc(state.search)}" aria-label="Search prayers"></label>
+  <div id="seclist">${secList(state.search)}</div></div>
+  <aside class="margin"><span class="label sc">Said today</span><ul class="toc">${['morning-trisagion','jesus-prayer','evening-trisagion'].map(s=>{const p=prayer(s);return `<li><a class="row-press" href="#prayer/${s}"><span>${esc(p.title)}${p.subtitle?`<span class="ps it" style="display:block;font-size:15px;color:var(--ink-2)">${esc(p.subtitle)}</span>`:''}</span><span class="lead"></span><span class="pg">${p.page}</span></a></li>`}).join('')}</ul></aside>`;
+V.filter=(f)=>{document.getElementById('seclist').innerHTML=secList(f)};
+
+S.prayer=(r)=>{
+  const p=prayer(r.arg||'morning-trisagion')||prayer('morning-trisagion'), t=D.texts[p.slug]||{}, n=nextPrayer(p.slug);
+  const bm=state.bookmarks.includes(p.slug);
+  const body=t.items?`<ol>${t.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:paras(t.text).map(x=>`<p>${x}</p>`).join('');
+  return `<div>
+  <div class="bar"><a class="back" href="#prayers">‹ ${esc(p.section.title)}</a>
+    <button class="ib txt press" data-act="size" data-arg="-1" aria-label="Smaller text" style="font-size:15px">A</button>
+    <button class="ib txt press" data-act="size" data-arg="1" aria-label="Larger text" style="font-size:23px">A</button>
+    <button class="ib press" data-act="bookmark" data-arg="${p.slug}" data-bm="${p.slug}" aria-pressed="${bm}" aria-label="Bookmark">${I.bm}</button></div>
+  <div class="title"><h1>${esc(p.title)}</h1>${p.subtitle?`<div class="sub">${esc(p.subtitle)}</div>`:''}<div class="pg sc">page ${p.page??''}</div></div>
+  <div class="orn" aria-hidden="true">✠</div>
+  ${t.rubric?`<p class="rubric">${esc(t.rubric).replace(/\n\n/g,'<br>')}</p>`:''}
+  <div class="text">${body}</div>
+  <div class="amen" aria-hidden="true">✠</div>
+  ${n?`<a class="next row-press" href="#prayer/${n.slug}"><span class="n sc">Next</span><span class="nt">${esc(n.title)} ›</span></a>`:''}
+  </div>
+  <aside class="margin"><span class="label sc">${esc(p.section.title)}</span><ul class="toc">${p.section.prayers.map(x=>`<li><a class="row-press" href="#prayer/${x.slug}" ${x.slug===p.slug?'style="color:var(--rubric)"':''}><span>${esc(x.title)}</span><span class="lead"></span><span class="pg">${x.page}</span></a></li>`).join('')}</ul></aside>`;
+};
+
+function dayEntry(s){
+  const d=RP.parse(s), info=dayInfo(d,state.style);
+  const f=info.fast;
+  return `<div class="dayentry fade-in" id="dayentry">
+   <span class="label sc">${DOW[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}${state.style==='old'?` · Old Calendar ${info.church.getDate()} ${MONTHS[info.church.getMonth()]}`:''}</span>
+   <h3>${info.feast?esc(info.feast):'Commemorations <span class="tag">[sample]</span>'}</h3>
+   ${info.feast?'':`<p class="it" style="color:var(--ink-2)">The app’s calendar has no saints data yet; this day would list them.</p>`}
+   <dl class="dl"><dt class="sc">Fast</dt><dd>${esc(f.name)}${f.day?`, day ${f.day}`:''} · ${esc(f.today)}</dd>
+   <dt class="sc">Epistle</dt><dd>${esc(info.epistle)} <span class="tag">[sample]</span></dd>
+   <dt class="sc">Gospel</dt><dd>${esc(info.gospel)} <span class="tag">[sample]</span></dd></dl></div>`;
+}
+S.calendar=()=>{
+  const [y,m]=state.month; const sel=state.day||ymd(NOW);
+  const cells=monthCells(y,m);
+  return `<div>
+  <header class="head"><h1>Calendar</h1>
+  <div class="seg sc" role="group" aria-label="Calendar style"><button data-act="style" data-arg="new" aria-pressed="${state.style==='new'}">New Calendar</button><button data-act="style" data-arg="old" aria-pressed="${state.style==='old'}">Old Calendar</button></div></header>
+  <div class="mhead"><button class="ib press" data-act="month" data-arg="-1" aria-label="Previous month" style="transform:scaleX(-1)">${I.chev}</button><h2>${MONTHS[m]} <span style="font-variant-numeric:oldstyle-nums">${y}</span></h2><button class="ib press" data-act="month" data-arg="1" aria-label="Next month">${I.chev}</button></div>
+  <div class="grid" role="grid">${['S','M','T','W','T','F','S'].map((x,i)=>`<div class="dow sc ${i===0?'sun':''}">${x}</div>`).join('')}
+  ${cells.map(d=>{ if(!d) return '<div></div>'; const info=dayInfo(d,state.style); const s=ymd(d);
+     const mk=(info.feast?'<i class="feast">✠</i>':'')+(info.fast.inFast?`<i class="${info.fast.level}"></i>`:'');
+     return `<button class="cell ${d.getDay()===0?'sun':''}" data-act="day" data-arg="${s}" aria-selected="${s===sel}" ${s===ymd(NOW)?'aria-current="date"':''} aria-label="${d.getDate()} ${MONTHS[m]}${info.feast?', '+esc(info.feast):''}, ${esc(info.fast.name)}">${d.getDate()}<span class="mk">${mk}</span></button>`}).join('')}</div>
+  <div class="legend"><span><i style="background:var(--rubric)"></i>Strict fast</span><span><i style="border:1px solid var(--rubric)"></i>Fish, oil, wine</span><span><i style="background:var(--ink-2)"></i>Wed/Fri fast</span><span><span class="red">✠</span>Great feast</span></div>
+  <div id="daywrap">${dayEntry(sel)}</div></div>
+  <aside class="margin">${fastBlock()}</aside>`;
+};
+V.openDay=(s)=>{document.querySelectorAll('.cell').forEach(c=>c.setAttribute('aria-selected',c.dataset.arg===s));document.getElementById('daywrap').innerHTML=dayEntry(s)};
+S.stub=(r)=>`<div><p class="stub">The ${esc(r.name)} screen is outside this first round (Home, Prayer Book, Prayer, Calendar).</p></div>`;
+V.screens=S;
+V.after=(r)=>{
+  document.querySelectorAll('[data-hour]').forEach(b=>b.addEventListener('click',()=>{
+    const h=D.hours.find(x=>x.id===b.dataset.hour);
+    b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    const box=b.closest('section,aside'); box.querySelector('.hverse').textContent=`“${h.verse}”`; box.querySelector('.href').textContent=h.ref;
+  }));
+
+};
+})();
+</script>
+<style>@media (min-width:1100px){.mobile-only{display:none}}</style>
+</body></html>

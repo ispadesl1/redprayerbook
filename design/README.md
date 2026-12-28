@@ -37,3 +37,6 @@ These files mirror the local design folder. Keep each .pen file beside the asset
 - `built-screens/`: screenshots of the built app in light and night, plus `new_screens_walkthrough.mp4`.
 - `bible-sources/`: public-domain Orthodox-leaning Bible sources and `SOURCES.md`.
 - `walkthrough-breakdown/`: notes and stills from the app-building walkthrough breakdown.
+- `reviews/`: design and build review notes.
+- `screen-gaps/`: recommendation for essential screens still needed.
+- `earlier-redesign/`: the earlier redesign plan, prototype, and screenshots.
