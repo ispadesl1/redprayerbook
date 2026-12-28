@@ -41,9 +41,13 @@ export function weekOf(date: Date): Date[] {
   return Array.from({ length: 7 }, (_, index) => new Date(date.getFullYear(), date.getMonth(), monday + index));
 }
 
-/** Where a reading begins: "Galatians 1.11-19" is Galatians, chapter 1, verse 11. */
+/**
+ * Where a reading begins: "Galatians 1.11-19" is Galatians, chapter 1, verse 11. Null for a
+ * composite, such as "Matthew 26:2-20; John 13:3-17", which no single passage stands for.
+ */
 function readingStart(reading: Reading): { name: string; book: BibleBook; chapter: number; verse: number } | null {
   const text = reading.display.trim().replace(/^\d\s?\[(\d)\]\s?Kings/, "$1 Kings");
+  if (/[;,]\s*(?:\d\s?)?[A-Za-z]/.test(text)) return null;
   const match = /^((?:\d )?[A-Za-z ]+?) (\d+)(?:\.(\d+))?/.exec(text);
   const book = match ? findBookByName(match[1]) : undefined;
   if (!match || !book) return null;
