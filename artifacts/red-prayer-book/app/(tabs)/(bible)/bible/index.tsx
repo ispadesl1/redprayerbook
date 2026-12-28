@@ -8,10 +8,10 @@ import { Card, CardRule, Eyebrow } from "@/components/ui/cards";
 import { Icon } from "@/components/ui/Icon";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { SearchField } from "@/components/ui/SearchField";
-import { SCREEN_SIDE, ScreenScroll, VellumScreen, useDockInset, useRoomForFixedHeader } from "@/components/ui/VellumScreen";
+import { SCREEN_SIDE, VellumScreen, useDockInset, useRoomForFixedHeader } from "@/components/ui/VellumScreen";
 import { usePalette } from "@/hooks/usePalette";
 import { searchBibleCache, type SearchResult } from "@/lib/bible-fetch";
-import { BIBLE_SECTIONS, formatReference, type BibleBook, type Testament } from "@/lib/bible-structure";
+import { BIBLE_SECTIONS, formatReference, type BibleBook, type BibleSection, type Testament } from "@/lib/bible-structure";
 import { hitTarget, rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
 
@@ -33,6 +33,7 @@ export default function BibleBooks() {
   const [book, setBook] = useState<BibleBook | null>(null);
   const [versions, setVersions] = useState(false);
   const words = query.trim();
+  const found = useMatches(words);
 
   const chooseBook = (next: BibleBook) => {
     if (next.chapters === 1) return openChapter(next.id, 1);
@@ -56,27 +57,24 @@ export default function BibleBooks() {
 
   return (
     <VellumScreen bottom={bottom} gap={10}>
-      {fixedHeader || words ? header : null}
-      {words ? (
-        <Matches words={words} />
-      ) : (
-        <ScreenScroll key={testament} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
-          {fixedHeader ? null : header}
-          {BIBLE_SECTIONS.filter((section) => section.testament === testament).map((section) => (
-            <View key={section.id} style={{ gap: 8 }}>
-              <Eyebrow>{section.title}</Eyebrow>
-              <Card style={{ paddingVertical: 1, paddingLeft: 15, paddingRight: 13 }}>
-                {section.books.map((item, index) => (
-                  <View key={item.id}>
-                    {index > 0 ? <CardRule /> : null}
-                    <BookRow book={item} onPress={() => chooseBook(item)} />
-                  </View>
-                ))}
-              </Card>
-            </View>
-          ))}
-        </ScreenScroll>
-      )}
+      {fixedHeader ? header : null}
+      <FlatList<BibleSection | SearchResult>
+        // The books and the matches share one list, so that a search field inside it is never replaced while typing.
+        key={fixedHeader ? (words ? "matches" : testament) : "page"}
+        data={words ? (found?.results ?? []) : BIBLE_SECTIONS.filter((section) => section.testament === testament)}
+        keyExtractor={(item) => ("books" in item ? item.id : `${item.bookId}-${item.chapter}-${item.verse}`)}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        style={{ flex: 1, marginHorizontal: -SCREEN_SIDE }}
+        contentContainerStyle={{ gap: 8, paddingHorizontal: SCREEN_SIDE, paddingBottom: 12 }}
+        ListHeaderComponent={fixedHeader ? null : header}
+        ListEmptyComponent={
+          <Text style={face("italic", 16, C.ink2)}>
+            {found?.words === words ? "No verse has those words. The search looks through the chapters you have opened." : "Searching…"}
+          </Text>
+        }
+        renderItem={({ item }) => ("books" in item ? <SectionCard section={item} onChoose={chooseBook} /> : <MatchCard match={item} />)}
+      />
       {book ? (
         <ChapterSheet
           book={book}
@@ -90,6 +88,22 @@ export default function BibleBooks() {
       ) : null}
       <VersionSheet open={versions} onClose={() => setVersions(false)} />
     </VellumScreen>
+  );
+}
+
+function SectionCard({ section, onChoose }: { section: BibleSection; onChoose: (book: BibleBook) => void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Eyebrow>{section.title}</Eyebrow>
+      <Card style={{ paddingVertical: 1, paddingLeft: 15, paddingRight: 13 }}>
+        {section.books.map((book, index) => (
+          <View key={book.id}>
+            {index > 0 ? <CardRule /> : null}
+            <BookRow book={book} onPress={() => onChoose(book)} />
+          </View>
+        ))}
+      </Card>
+    </View>
   );
 }
 
@@ -112,12 +126,15 @@ function BookRow({ book, onPress }: { book: BibleBook; onPress: () => void }) {
   );
 }
 
-/** Verses with these words, from chapters already kept on the device. */
-function Matches({ words }: { words: string }) {
-  const C = usePalette();
+/** Verses with these words, from chapters already kept on the device. Null until the first search is done. */
+function useMatches(words: string): { words: string; results: SearchResult[] } | null {
   const [found, setFound] = useState<{ words: string; results: SearchResult[] } | null>(null);
 
   useEffect(() => {
+    if (!words) {
+      setFound(null);
+      return;
+    }
     let left = false;
     const timer = setTimeout(async () => {
       const results = await searchBibleCache(words);
@@ -129,40 +146,30 @@ function Matches({ words }: { words: string }) {
     };
   }, [words]);
 
+  return found;
+}
+
+function MatchCard({ match }: { match: SearchResult }) {
+  const C = usePalette();
   return (
-    <FlatList
-      data={found?.results ?? []}
-      keyExtractor={(item) => `${item.bookId}-${item.chapter}-${item.verse}`}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-      style={{ marginHorizontal: -SCREEN_SIDE }}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: SCREEN_SIDE, paddingBottom: 12 }}
-      ListEmptyComponent={
-        <Text style={face("italic", 16, C.ink2)}>
-          {found?.words === words ? "No verse has those words. The search looks through the chapters you have opened." : "Searching…"}
-        </Text>
-      }
-      renderItem={({ item }) => (
-        <PressableScale
-          onPress={() => openChapter(item.bookId, item.chapter, item.verse)}
-          style={{
-            gap: 3,
-            paddingVertical: 11,
-            paddingHorizontal: 15,
-            borderRadius: rounded.card,
-            borderWidth: 1,
-            borderColor: C.rule,
-            backgroundColor: C.paper2,
-          }}
-        >
-          <Text style={face("semibold", 16, C.rubric)}>
-            {formatReference(item.bookId, item.chapter)}:{item.verse}
-          </Text>
-          <Text numberOfLines={3} style={face("regular", 16, C.ink, 1.35)}>
-            {item.text}
-          </Text>
-        </PressableScale>
-      )}
-    />
+    <PressableScale
+      onPress={() => openChapter(match.bookId, match.chapter, match.verse)}
+      style={{
+        gap: 3,
+        paddingVertical: 11,
+        paddingHorizontal: 15,
+        borderRadius: rounded.card,
+        borderWidth: 1,
+        borderColor: C.rule,
+        backgroundColor: C.paper2,
+      }}
+    >
+      <Text style={face("semibold", 16, C.rubric)}>
+        {formatReference(match.bookId, match.chapter)}:{match.verse}
+      </Text>
+      <Text numberOfLines={3} style={face("regular", 16, C.ink, 1.35)}>
+        {match.text}
+      </Text>
+    </PressableScale>
   );
 }
