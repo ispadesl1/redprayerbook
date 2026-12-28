@@ -1,4 +1,5 @@
-import { TextInput, View } from "react-native";
+import { useState } from "react";
+import { Platform, TextInput, View } from "react-native";
 import { CircleButton } from "@/components/ui/capsule";
 import { Icon } from "@/components/ui/Icon";
 import { usePalette } from "@/hooks/usePalette";
@@ -20,6 +21,7 @@ export function SearchField({
   autoFocus?: boolean;
 }) {
   const C = usePalette();
+  const [focused, setFocused] = useState(false);
   return (
     <View
       style={{
@@ -31,7 +33,7 @@ export function SearchField({
         paddingRight: 1,
         borderRadius: rounded.capsule,
         borderWidth: 1,
-        borderColor: C.rule2,
+        borderColor: focused ? C.rubric : C.rule2,
         backgroundColor: C.paper2,
       }}
     >
@@ -45,7 +47,15 @@ export function SearchField({
         autoCorrect={false}
         autoFocus={autoFocus}
         returnKeyType="search"
-        style={[face("regular", 17, C.ink), { flex: 1, minHeight: hitTarget, paddingVertical: 8 }]}
+        cursorColor={C.rubric}
+        selectionColor={C.rubric}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[
+          face("regular", 17, C.ink),
+          { flex: 1, minHeight: hitTarget, paddingVertical: 8 },
+          Platform.OS === "web" ? ({ outlineStyle: "none", caretColor: C.rubric } as object) : null,
+        ]}
       />
       {onClose || value ? (
         <CircleButton icon="close" label={onClose ? "Close search" : "Clear search"} iconSize={16} onPress={onClose ?? (() => onChange(""))} />

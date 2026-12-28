@@ -84,6 +84,7 @@ export default function You() {
           {countLabel(streak.totalDaysOpened, "day")} opened · {countLabel(streak.prayersRead, "prayer")} read
         </Text>
         <Ornament />
+        <TocRow title="Things on my mind" subtitle="Private notes, kept on this device" page="›" onPress={() => router.push("/notes" as never)} />
         <TocRow title="Compose a prayer" subtitle="Needs the companion service" page="›" onPress={() => router.push("/intention" as never)} />
         <TocRow title="Spiritual companion" subtitle="Needs the companion service" page="›" onPress={() => router.push("/companion" as never)} />
         <TocRow title="Bookmarks" page="›" onPress={() => router.push("/bookmarks" as never)} />
