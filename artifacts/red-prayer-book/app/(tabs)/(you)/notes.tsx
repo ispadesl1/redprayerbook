@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { CapsuleButton, CircleButton } from "@/components/ui/capsule";
 import { Card, EmptyCard, Eyebrow } from "@/components/ui/cards";
 import { Icon } from "@/components/ui/Icon";
@@ -12,7 +12,7 @@ import { usePalette } from "@/hooks/usePalette";
 import { useToday } from "@/hooks/useToday";
 import { announce } from "@/lib/announce";
 import { newItemId } from "@/lib/device-list";
-import { goBackOr, placeFrom } from "@/lib/navigation";
+import { goBackOr } from "@/lib/navigation";
 import { forgetDeletedNote, loadNotes, restoreDeletedNote, useDeletedNote, useNotes, type Note } from "@/lib/notes";
 import { dayLabel } from "@/lib/when";
 import { rounded } from "@/theme/spacing";
@@ -22,8 +22,6 @@ const openNote = (id: string) => router.push(`/notes/${id}` as never);
 
 export default function NotesScreen() {
   const C = usePalette();
-  const params = useLocalSearchParams<{ from?: string }>();
-  const back = placeFrom(params.from, "you");
   const bottom = useDockInset();
   const fixedHeader = useRoomForFixedHeader();
   const { read, items, unsaved } = useNotes();
@@ -62,7 +60,7 @@ export default function NotesScreen() {
 
   return (
     <VellumScreen bottom={bottom} gap={10}>
-      <TopBar back={back.label} onBack={() => goBackOr(back.href)}>
+      <TopBar back="You" onBack={() => goBackOr("/you")}>
         {query === null ? <CircleButton icon="search" label="Search your notes" fill={C.paper2} onPress={() => setQuery("")} /> : null}
       </TopBar>
       {query === null ? (

@@ -15,12 +15,10 @@ const PLACES = {
   prayers: { label: "Prayers", href: "/prayers" },
   calendar: { label: "Calendar", href: "/calendar" },
   readings: { label: "Daily readings", href: "/readings" },
-  bible: { label: "Bible", href: "/bible" },
-  you: { label: "You", href: "/you" },
   settings: { label: "Settings", href: "/settings" },
 } as const;
 
-export type Place = keyof typeof PLACES;
+type Place = keyof typeof PLACES;
 
 /** The page a Back button names, from the `from` in the address. */
 export function placeFrom(from: unknown, usual: Place) {

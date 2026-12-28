@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from "react-native";
 import { Eyebrow } from "@/components/ui/cards";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { useReadingSize } from "@/components/ui/TextSizeSheet";
+import { SCREEN_SIDE } from "@/components/ui/VellumScreen";
 import { usePalette } from "@/hooks/usePalette";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { VISIT_MS } from "@/lib/history";
@@ -11,7 +12,6 @@ import type { LiturgicalDay } from "@/lib/calendar";
 import { hitTarget, rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
 
-const SIDE = 20;
 /** How much of the neighboring reading stays in view beside the open one. */
 const PEEK = 36;
 
@@ -50,8 +50,8 @@ export function DayReadings({
     const place = places.current[index];
     const { width, offset } = view.current;
     if (!place || width === 0) return;
-    const left = Math.max(0, place.x - SIDE - PEEK);
-    const right = place.x + place.width + SIDE - width;
+    const left = Math.max(0, place.x - SCREEN_SIDE - PEEK);
+    const right = place.x + place.width + SCREEN_SIDE - width;
     if (offset > left) strip.current?.scrollTo({ x: left, animated });
     else if (offset < right) strip.current?.scrollTo({ x: right + PEEK, animated });
   };
@@ -78,14 +78,14 @@ export function DayReadings({
             reveal(open, false);
           }}
           onContentSizeChange={setListWidth}
-          style={{ marginHorizontal: -SIDE, flexGrow: 0 }}
-          contentContainerStyle={{ gap: 8, paddingHorizontal: SIDE }}
+          style={{ marginHorizontal: -SCREEN_SIDE, flexGrow: 0 }}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: SCREEN_SIDE }}
         >
           {day.readings.map((item, index) => {
             const on = index === open;
             return (
               <PressableScale
-                key={`${item.source}-${item.display}`}
+                key={`${index}-${item.display}`}
                 onPress={() => {
                   setOpen(index);
                   reveal(index, !reduced);

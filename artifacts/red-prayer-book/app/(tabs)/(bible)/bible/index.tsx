@@ -8,7 +8,7 @@ import { Card, CardRule, Eyebrow } from "@/components/ui/cards";
 import { Icon } from "@/components/ui/Icon";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { SearchField } from "@/components/ui/SearchField";
-import { ScreenScroll, VellumScreen, useDockInset, useRoomForFixedHeader } from "@/components/ui/VellumScreen";
+import { SCREEN_SIDE, ScreenScroll, VellumScreen, useDockInset, useRoomForFixedHeader } from "@/components/ui/VellumScreen";
 import { usePalette } from "@/hooks/usePalette";
 import { searchBibleCache, type SearchResult } from "@/lib/bible-fetch";
 import { BIBLE_SECTIONS, formatReference, type BibleBook, type Testament } from "@/lib/bible-structure";
@@ -135,8 +135,8 @@ function Matches({ words }: { words: string }) {
       keyExtractor={(item) => `${item.bookId}-${item.chapter}-${item.verse}`}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
-      style={{ marginHorizontal: -20 }}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingBottom: 12 }}
+      style={{ marginHorizontal: -SCREEN_SIDE }}
+      contentContainerStyle={{ gap: 8, paddingHorizontal: SCREEN_SIDE, paddingBottom: 12 }}
       ListEmptyComponent={
         <Text style={face("italic", 16, C.ink2)}>
           {found?.words === words ? "No verse has those words. The search looks through the chapters you have opened." : "Searching…"}

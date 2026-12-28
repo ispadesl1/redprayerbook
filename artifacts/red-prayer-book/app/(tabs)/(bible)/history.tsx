@@ -6,7 +6,7 @@ import { CardRule, EmptyCard, Eyebrow } from "@/components/ui/cards";
 import { Icon } from "@/components/ui/Icon";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { UndoToast } from "@/components/ui/UndoToast";
-import { ScreenTitle, TopBar, VellumScreen, useDockInset, useRoomForFixedHeader } from "@/components/ui/VellumScreen";
+import { SCREEN_SIDE, ScreenTitle, TopBar, VellumScreen, useDockInset, useRoomForFixedHeader } from "@/components/ui/VellumScreen";
 import { usePalette } from "@/hooks/usePalette";
 import { useToday } from "@/hooks/useToday";
 import { announce } from "@/lib/announce";
@@ -102,8 +102,8 @@ export default function HistoryScreen() {
         data={rowsOf(shown, today)}
         keyExtractor={(row) => ("group" in row ? row.group : row.entry.id)}
         showsVerticalScrollIndicator={false}
-        style={{ flex: 1, marginHorizontal: -20 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 4 }}
+        style={{ flex: 1, marginHorizontal: -SCREEN_SIDE }}
+        contentContainerStyle={{ paddingHorizontal: SCREEN_SIDE, paddingBottom: 4 }}
         ListHeaderComponent={fixedHeader ? null : <View style={{ paddingBottom: 8 }}>{header}</View>}
         ListEmptyComponent={
           read === "failed" ? (
