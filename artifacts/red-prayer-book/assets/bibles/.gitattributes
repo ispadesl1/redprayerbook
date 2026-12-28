@@ -1,0 +1,2 @@
+# Written by scripts/build-bibles.mjs. One line each, too long to read as a difference.
+*.json linguist-generated -diff
