@@ -14,6 +14,9 @@ export type HistoryEntry = {
 
 const LIMIT = 200;
 
+/** Long enough to be reading a page, rather than passing it on the way to another. */
+export const VISIT_MS = 1500;
+
 function isEntry(value: unknown): value is HistoryEntry {
   const entry = value as HistoryEntry | null;
   return (

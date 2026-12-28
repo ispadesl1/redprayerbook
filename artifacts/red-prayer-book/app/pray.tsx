@@ -24,7 +24,7 @@ import { usePresence } from "@/hooks/usePresence";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { announce } from "@/lib/announce";
 import { recordActivity, recordPrayerRead } from "@/lib/db";
-import { prayerVisit, recordVisit } from "@/lib/history";
+import { VISIT_MS, prayerVisit, recordVisit } from "@/lib/history";
 import { goBackOr } from "@/lib/navigation";
 import { localYmd, usePrefs } from "@/lib/prefs";
 import { RULE_LABELS, isRuleId, laterRule, ruleForHour, rulePrayers, type RuleId } from "@/lib/rules";
@@ -36,8 +36,6 @@ import { face } from "@/theme/typography";
 const SIDE = 22;
 const GAP = 10;
 const BAR = 44;
-/** Long enough to be reading a prayer, rather than passing it on the way to another. */
-const VISIT_MS = 1500;
 
 export default function PrayScreen() {
   const params = useLocalSearchParams<{ rule?: string }>();

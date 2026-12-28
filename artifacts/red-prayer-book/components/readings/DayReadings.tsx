@@ -1,0 +1,139 @@
+import { useEffect, useRef, useState } from "react";
+import { ScrollView, Text, View } from "react-native";
+import { Eyebrow } from "@/components/ui/cards";
+import { PressableScale } from "@/components/ui/PressableScale";
+import { useReadingSize } from "@/components/ui/TextSizeSheet";
+import { usePalette } from "@/hooks/usePalette";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { VISIT_MS } from "@/lib/history";
+import { firstReading, readingText, recordReadingVisit } from "@/lib/readings";
+import type { LiturgicalDay } from "@/lib/calendar";
+import { hitTarget, rounded } from "@/theme/spacing";
+import { face } from "@/theme/typography";
+
+const SIDE = 20;
+/** How much of the neighboring reading stays in view beside the open one. */
+const PEEK = 36;
+
+/** The day's readings in the calendar's order, with the open one below them. */
+export function DayReadings({
+  day,
+  ymd,
+  isToday,
+  loading,
+}: {
+  day: LiturgicalDay;
+  ymd: string;
+  isToday: boolean;
+  /** The month lists the readings before the day's own request brings their text. */
+  loading: boolean;
+}) {
+  const C = usePalette();
+  const reduced = useReducedMotion();
+  const size = useReadingSize(16);
+  const [open, setOpen] = useState(() => firstReading(day));
+  const [stripWidth, setStripWidth] = useState(0);
+  const [listWidth, setListWidth] = useState(0);
+  const strip = useRef<ScrollView>(null);
+  const places = useRef<{ x: number; width: number }[]>([]);
+  const view = useRef({ width: 0, offset: 0 });
+  const reading = day.readings[open] ?? day.readings[0];
+  const count = day.readings.length;
+
+  useEffect(() => {
+    if (!reading || reading.verses.length === 0) return;
+    const timer = setTimeout(() => recordReadingVisit(reading, ymd), VISIT_MS);
+    return () => clearTimeout(timer);
+  }, [reading, ymd]);
+
+  const reveal = (index: number, animated: boolean) => {
+    const place = places.current[index];
+    const { width, offset } = view.current;
+    if (!place || width === 0) return;
+    const left = Math.max(0, place.x - SIDE - PEEK);
+    const right = place.x + place.width + SIDE - width;
+    if (offset > left) strip.current?.scrollTo({ x: left, animated });
+    else if (offset < right) strip.current?.scrollTo({ x: right + PEEK, animated });
+  };
+
+  if (!reading) return <Text style={face("italic", 16, C.ink2)}>No readings are listed for this day.</Text>;
+  return (
+    <>
+      <View style={{ gap: 6 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <Eyebrow>{`${count} ${count === 1 ? "reading" : "readings"} ${isToday ? "today" : "this day"}`}</Eyebrow>
+          {count > 1 ? <Text style={[face("italic", 13, C.ink2), { flexShrink: 1 }]}>{listWidth > stripWidth ? "Swipe and tap to open" : "Tap to open"}</Text> : null}
+        </View>
+        <ScrollView
+          ref={strip}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={32}
+          onScroll={(event) => {
+            view.current.offset = event.nativeEvent.contentOffset.x;
+          }}
+          onLayout={(event) => {
+            view.current.width = event.nativeEvent.layout.width;
+            setStripWidth(event.nativeEvent.layout.width);
+            reveal(open, false);
+          }}
+          onContentSizeChange={setListWidth}
+          style={{ marginHorizontal: -SIDE, flexGrow: 0 }}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: SIDE }}
+        >
+          {day.readings.map((item, index) => {
+            const on = index === open;
+            return (
+              <PressableScale
+                key={`${item.source}-${item.display}`}
+                onPress={() => {
+                  setOpen(index);
+                  reveal(index, !reduced);
+                }}
+                onLayout={(event) => {
+                  places.current[index] = event.nativeEvent.layout;
+                  if (on) reveal(index, false);
+                }}
+                accessibilityLabel={`${item.source}, ${item.display}`}
+                accessibilityState={{ selected: on }}
+                {...({ "aria-pressed": on } as object)}
+                style={{
+                  minHeight: hitTarget,
+                  minWidth: 96,
+                  maxWidth: 260,
+                  justifyContent: "center",
+                  gap: 1,
+                  paddingVertical: 3,
+                  paddingHorizontal: 13,
+                  borderRadius: rounded.capsule,
+                  borderWidth: 1,
+                  borderColor: on ? C.rubric : C.rule2,
+                  backgroundColor: on ? C.rubric : C.paper,
+                }}
+              >
+                <Text numberOfLines={1} style={face("semibold", 12, on ? C.onRubric : C.rubric, 1.15)}>
+                  {item.source}
+                </Text>
+                <Text numberOfLines={1} style={face("regular", 14, on ? C.onRubric : C.ink, 1.25)}>
+                  {item.display}
+                </Text>
+              </PressableScale>
+            );
+          })}
+        </ScrollView>
+      </View>
+      <View style={{ gap: 4, paddingTop: 4, paddingHorizontal: 2 }}>
+        <Eyebrow>{`${reading.source} · ${reading.display}`}</Eyebrow>
+        {reading.verses.length > 0 ? (
+          <Text style={face("regular", size, C.ink, 1.38)}>
+            {readingText(reading)}
+          </Text>
+        ) : (
+          <Text style={face("italic", 16, C.ink2)}>
+            {loading ? "Opening the reading…" : "The text of this reading is not listed for this day."}
+          </Text>
+        )}
+      </View>
+    </>
+  );
+}

@@ -3,12 +3,13 @@ import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import { DayEntry } from "@/components/calendar/DaySheet";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
+import { CapsuleButton } from "@/components/ui/capsule";
 import { IconPress, ManuscriptScroll, SmallCaps, useFrame } from "@/components/ui/manuscript";
 import { useLiturgicalDay, useLiturgicalMonth } from "@/hooks/useCalendarData";
 import { usePalette } from "@/hooks/usePalette";
 import { CALENDAR_CREDIT, fastLines, MONTHS } from "@/lib/calendar";
 import { incrementBadge } from "@/lib/badges";
-import { usePrefs } from "@/lib/prefs";
+import { localYmd, usePrefs } from "@/lib/prefs";
 import { fonts } from "@/theme/typography";
 
 export default function Calendar() {
@@ -123,7 +124,16 @@ export default function Calendar() {
           The month’s commemorations could not be loaded.
         </Text>
       ) : null}
-      <Text style={{ fontFamily: fonts.italic, fontSize: 15, lineHeight: 22, color: C.ink2, marginTop: 22, minHeight: 44 }}>
+      <CapsuleButton
+        label={`Daily readings, ${selected} ${MONTHS[month]}`}
+        icon="book"
+        tone="quiet"
+        height={48}
+        size={17}
+        onPress={() => router.push(`/readings?date=${localYmd(selectedDate)}` as never)}
+        style={{ marginTop: 18 }}
+      />
+      <Text style={{ fontFamily: fonts.italic, fontSize: 15, lineHeight: 22, color: C.ink2, marginTop: 18, minHeight: 44 }}>
         {CALENDAR_CREDIT}
       </Text>
       <DayEntry

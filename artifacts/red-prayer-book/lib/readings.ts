@@ -9,6 +9,14 @@ export function otherCalendar(style: CalendarStyle): CalendarStyle {
   return style === "new" ? "old" : "new";
 }
 
+/** The local day named by "2026-12-27", or null for anything else. */
+export function dateFromYmd(ymd: unknown): Date | null {
+  const match = typeof ymd === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd) : null;
+  if (!match) return null;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return localYmd(date) === ymd ? date : null;
+}
+
 /** "14 December" */
 export function churchDate(day: LiturgicalDay): string {
   return `${day.churchDay} ${MONTHS[day.churchMonth - 1]}`;
@@ -45,14 +53,18 @@ function readingStart(reading: Reading): { name: string; book: BibleBook; chapte
   return chapter <= book.chapters ? { name: match[1], book, chapter, verse } : null;
 }
 
+/** The passage with its verse numbers, each kept on the same line as the word after it. */
+export function readingText(reading: Reading): string {
+  return reading.verses.map((verse) => `${verse.verse}\u00a0${verse.content}`).join(" ");
+}
+
 /** Keeps an opened reading in the history. Composite readings lead back to the day itself. */
-export function recordReadingVisit(reading: Reading, date: Date): void {
+export function recordReadingVisit(reading: Reading, ymd: string): void {
   const detail = "From the day’s readings";
   const start = readingStart(reading);
   if (start) {
     recordVisit(verseVisit(start.book.id, `${start.name} ${start.chapter}`, start.chapter, start.verse, detail));
     return;
   }
-  const day = localYmd(date);
-  recordVisit({ id: `reading:${day}:${reading.display}`, kind: "verse", title: reading.display, detail, href: `/readings?date=${day}` });
+  recordVisit({ id: `reading:${ymd}:${reading.display}`, kind: "verse", title: reading.display, detail, href: `/readings?date=${ymd}` });
 }
