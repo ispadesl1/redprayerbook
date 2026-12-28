@@ -18,6 +18,8 @@ const OUT = path.join(import.meta.dirname, "..", "assets", "bibles");
 const SHA256 = {
   "englxxup_usfm.zip": "04d739b493edf5a34256a8924c86db4d1c1620ebcbde181be7a7fb2e03073968",
   "asv-byzantine-nt-only_usfm.zip": "952e89db54908c3627e4898313a1fbd20f6ebf88b70f0c8f708a879c269c8efd",
+  "eng-lxx2012_usfm.zip": "88c6c049c51092e85a2f36f8ae4748e5877b72ff5b706e0e08287971ac678bea",
+  "engmsb-nt-only_usfm.zip": "5cb5566fe6ffd76eff226b0c293972daf0433280e2c0b5d24fb8d45f37f803ba",
   "grcbrent_usfm.zip": "a3c01a5facdc49ae7d10663919c3f9207062a0d7b0b77338e80885ba26163576",
   "patriarchal-1904-json.zip": "1408882f4c2f13f4ac44e96197dca547926b59c0096ec2a13d7ab1f7fb6f36e0",
   "elizabeth-slavonic-json.zip": "2f24548f45c348a4e539720c08b7384a5104c067fdab2651e578c8ce323f9c3a",
@@ -48,11 +50,19 @@ const GREEK_NAMES = {
   JUD: "Ἰούδα", REV: "Ἀποκάλυψις Ἰωάννου",
 };
 
-/** Only the books this Bible calls by another name than the King James Version does. */
+/** Only the books these Bibles call by another name than the King James Version does. */
 const ORTHODOX_NAMES = { "1SA": "Kings I", "2SA": "Kings II", "1KI": "Kings III", "2KI": "Kings IV" };
+const LXX2012_NAMES = {
+  ...ORTHODOX_NAMES,
+  MAN: "Prayer of Manasses", SNG: "Song of Songs",
+  ISA: "Esias", JER: "Jeremias", LJE: "Epistle of Jeremy", EZK: "Jezekiel", S3Y: "Prayer of Azarias",
+  HOS: "Osee", OBA: "Obdias", JON: "Jonas", MIC: "Michaeas", NAM: "Naum", HAB: "Ambacum",
+  ZEP: "Sophonias", HAG: "Aggaeus", ZEC: "Zacharias", MAL: "Malachias",
+};
 
 const EDITIONS = {
   iov: { names: ORTHODOX_NAMES, from: ["englxxup_usfm.zip", "asv-byzantine-nt-only_usfm.zip"] },
+  lxx2012: { names: LXX2012_NAMES, from: ["eng-lxx2012_usfm.zip", "engmsb-nt-only_usfm.zip"] },
   greek: { names: GREEK_NAMES, from: ["grcbrent_usfm.zip", "patriarchal-1904-json.zip"] },
   elizabeth: { from: ["elizabeth-slavonic-json.zip"] },
   "elizabeth-civil": { from: ["elizabeth-slavonic-civil-json.zip"] },
@@ -68,12 +78,42 @@ function fail(message) {
 
 // USFM, from eBible.org
 
-const NOT_TEXT = /^\\(?:id|h|toc[123]|mt[12]|b)\b/;
-const HEADING = new Set(["d", "is1", "ip"]);
-const PARAGRAPH = new Set(["p", "m", "q1", "mi", "nb"]);
+const NOT_TEXT = /^\\(?:id|h|toc[123]|mt[12]|cl|b)\b/;
+const HEADING = new Set(["is1", "ip"]);
+/** `d` is the title of a psalm. LXX2012 has one inside Psalm 115, which stays with the verse before it. */
+const PARAGRAPH = new Set(["d", "p", "m", "q1", "q2", "mi", "nb"]);
 
 /** The Greek Sirach gives the name of the book a second time, where its prologue ends. */
 const REPEATED_TITLE = "\\s1 ΣΟΦΙΑ ΣΕΙΡΑΧ.";
+
+/**
+ * Numbers that stand without words in the two sources of LXX2012. The Septuagint has the verses of
+ * 1 Kings elsewhere, and the Majority Text does not have the others.
+ */
+const WITHOUT_WORDS = new Set(["1KI 7:1-12", "1KI 14:1-20", "LUK 17:36", "ACT 8:37", "ACT 15:34", "ACT 24:7"]);
+
+/** Slips in the two sources of LXX2012 that leave no space between two words, or one where none belongs. */
+const SLIPS = {
+  "08-JDGeng-lxx2012.usfm": ["ordering\\add it", "ordering \\add it"],
+  "20-PSAeng-lxx2012.usfm": ["lions'\\add*whelps", "lions'\\add* whelps"],
+  "21-PROeng-lxx2012.usfm": ["her ways :", "her ways:"],
+  "24-ISAeng-lxx2012.usfm": ["one , and", "one, and"],
+  "27-EZKeng-lxx2012.usfm": ["this\\add city", "this \\add city"],
+  "72-LUKengmsb.usfm": ["forgive sins ” ", "forgive sins” "],
+};
+
+/** Leaves the notes of LXX2012 out, with its older verse numbers and the sign it sets after a plural "you". */
+function withoutNotes(source, file) {
+  const text = source
+    .replace(/\\(f|x|vp) .*?\\\1\*/g, "")
+    .replaceAll("⌃", "")
+    // The same letters, written so that a search finds them.
+    .replaceAll("ﬁ", "fi")
+    .replaceAll("ﬂ", "fl");
+  const [slip, meant] = SLIPS[file] ?? ["", ""];
+  if (slip && text.split(slip).length !== 2) fail(`${file} does not have "${slip}" once`);
+  return text.replace(slip, meant);
+}
 
 const linesOf = (source) =>
   source
@@ -103,7 +143,7 @@ function readUsfm(source, file) {
       chapters.push([]);
       verse = null;
     } else if (marker === "v") {
-      const [, number, text] = /^(\d+[a-z]?)(?: +(.*))?$/.exec(rest) ?? fail(`${file}: ${line}`);
+      const [, number, text] = /^(\d+(?:[a-z]|-\d+)?)(?: +(.*))?$/.exec(rest) ?? fail(`${file}: ${line}`);
       if (before) chapters.at(-1).push({ verse: "0", text: before });
       before = "";
       verse = { verse: number, text: plain(text ?? "", file) };
@@ -126,7 +166,7 @@ function readUsfm(source, file) {
 const lettersOfUsfm = (source) =>
   linesOf(source)
     .join("\n")
-    .replace(/^\\c \d+|^\\v \d+[a-z]?/gm, "")
+    .replace(/^\\c \d+|^\\v \d+(?:[a-z]|-\d+)?/gm, "")
     .replace(/\|[^\\]*(?=\\w\*)/g, "")
     .replace(/\\[a-z]+\d?\*?/g, "")
     .replace(/\s+/g, "");
@@ -137,11 +177,13 @@ function booksOfUsfm(files) {
   const books = {};
   for (const [file, bytes] of Object.entries(files)) {
     if (!file.endsWith(".usfm")) continue;
-    const source = strFromU8(bytes);
+    const source = withoutNotes(strFromU8(bytes), file);
     const id = /\\id (\w{3})/.exec(source)?.[1] ?? fail(`${file} has no \\id`);
-    // Brenton's introduction is about the translation. It is not Scripture.
-    if (id === "INT") continue;
-    const chapters = readUsfm(source, file);
+    // The introductions and the list of abbreviations are about the translation. They are not Scripture.
+    if (id === "INT" || id === "FRT") continue;
+    const chapters = readUsfm(source, file).map((verses, index) =>
+      verses.filter(({ verse, text }) => text || !WITHOUT_WORDS.has(`${id} ${index + 1}:${verse}`)),
+    );
     if (lettersOf(chapters) !== lettersOfUsfm(source)) fail(`${file} was not read in full`);
     books[SAME_BOOK[id] ?? id] = { chapters };
   }
