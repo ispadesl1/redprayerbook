@@ -87,3 +87,13 @@ export function moveItem<T>(items: readonly T[], from: number, to: number): T[] 
   next.splice(to, 0, item);
   return next;
 }
+
+/** The next rule of the day that has prayers and is not marked as prayed yet. */
+export function laterRule(id: RuleId, rules: Rules, prayed: readonly RuleId[]): { id: RuleId; label: string } | null {
+  const later = RULE_IDS.slice(RULE_IDS.indexOf(id) + 1).find((item) => rules[item].length > 0 && !prayed.includes(item));
+  if (!later) return null;
+  const prayers = rulePrayers(rules[later]);
+  if (prayers.length > 1) return { id: later, label: `${RULE_LABELS[later]} rule · ${prayers.length} prayers` };
+  const [only] = prayers;
+  return { id: later, label: only.bookPage ? `${only.title} · p. ${only.bookPage}` : only.title };
+}

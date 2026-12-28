@@ -35,6 +35,10 @@ type Prefs = {
   setHydrated: (hydrated: boolean) => void;
 };
 
+export const READ_STEP_MIN = -2;
+export const READ_STEP_MAX = 4;
+const clampStep = (step: number) => Math.max(READ_STEP_MIN, Math.min(READ_STEP_MAX, step));
+
 const PREFS_KEY = "rpb:prefs";
 const PREFS_READ_MS = 4000;
 let persistWrites = false;
@@ -57,7 +61,7 @@ export const usePrefs = create<Prefs>()(
       calendarStyle: "new",
       setCalendarStyle: (calendarStyle) => set({ calendarStyle }),
       readStep: 0,
-      setReadStep: (readStep) => set({ readStep: Math.max(-2, Math.min(4, readStep)) }),
+      setReadStep: (readStep) => set({ readStep: clampStep(readStep) }),
       ruleChecks: {},
       toggleHour: (date, hourId) => {
         const current = get().ruleChecks[date] ?? [];
@@ -118,7 +122,7 @@ function applySavedPrefs(saved: Record<string, unknown>) {
   const patch: Partial<Prefs> = { prefsRead: "ready", hydrated: true };
   if (saved.appearance === "light" || saved.appearance === "night") patch.appearance = saved.appearance;
   if (saved.calendarStyle === "new" || saved.calendarStyle === "old") patch.calendarStyle = saved.calendarStyle;
-  if (typeof saved.readStep === "number") patch.readStep = Math.max(-2, Math.min(4, saved.readStep));
+  if (typeof saved.readStep === "number") patch.readStep = clampStep(saved.readStep);
   if (saved.ruleChecks && typeof saved.ruleChecks === "object") patch.ruleChecks = saved.ruleChecks as Record<string, string[]>;
   patch.rules = readRules(saved.rules);
   if (saved.prayedRules && typeof saved.prayedRules === "object") patch.prayedRules = readPrayedRules(saved.prayedRules);
