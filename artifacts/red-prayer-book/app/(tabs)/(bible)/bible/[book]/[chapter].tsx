@@ -105,7 +105,7 @@ function Reader({ book, chapter, verse }: { book: BibleBook; chapter: number; ve
         </ScreenScroll>
       )}
       <ChapterSheet book={book} open={picking} current={chapter} onClose={() => setPicking(false)} onChoose={open} />
-      <VersionSheet open={versions} onClose={() => setVersions(false)} versions={missing ? [] : undefined} />
+      <VersionSheet open={versions} onClose={() => setVersions(false)} missing={missing} />
     </VellumScreen>
   );
 }

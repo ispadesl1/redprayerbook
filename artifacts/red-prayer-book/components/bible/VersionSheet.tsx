@@ -28,15 +28,16 @@ export function VersionPill({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** Chooses the Bible version. Pass an empty list where no version has the text. */
+/** Chooses the Bible version. */
 export function VersionSheet({
   open,
   onClose,
-  versions = BIBLE_VERSIONS,
+  missing = false,
 }: {
   open: boolean;
   onClose: () => void;
-  versions?: BibleVersion[];
+  /** The open chapter is not in the current version. */
+  missing?: boolean;
 }) {
   const C = usePalette();
   const current = useBibleVersion();
@@ -48,16 +49,17 @@ export function VersionSheet({
   };
   return (
     <Sheet open={open} onClose={close} title="Bible version" footer={<CapsuleButton label="Done" onPress={close} />}>
-      {versions.length === 0 ? (
+      {BIBLE_VERSIONS.length === 0 ? (
         <EmptyCard icon="book" title="No translations are listed yet" body="[The open source Bibles will be added here.]" />
       ) : (
         <>
+          {missing ? <Text style={face("medium", 16, C.ink)}>This chapter is not in the {current.name}.</Text> : null}
           <Text style={face("italic", 14, C.ink2)}>
             Rows in brackets are placeholders. The open source Bibles will be added here.
           </Text>
           <Card style={{ backgroundColor: C.paper, paddingVertical: 1, paddingHorizontal: 13 }}>
             <View accessibilityRole="radiogroup" accessibilityLabel="Bible version">
-              {versions.map((version, index) => (
+              {BIBLE_VERSIONS.map((version, index) => (
                 <View key={version.id}>
                   {index > 0 ? <CardRule /> : null}
                   <ChoiceRow
