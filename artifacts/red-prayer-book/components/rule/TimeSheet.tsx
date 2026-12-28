@@ -10,6 +10,8 @@ import { RULE_LABELS, type RuleId } from "@/lib/rules";
 import { face } from "@/theme/typography";
 
 const MINUTE_STEP = 5;
+const HOUR = 60;
+const DAY = 24 * HOUR;
 
 function Stepper({ label, value, onStep }: { label: string; value: string; onStep: (by: 1 | -1) => void }) {
   const C = usePalette();
@@ -29,20 +31,22 @@ export function TimeSteppers({ rule, settings }: { rule: RuleId; settings: Notif
   const C = usePalette();
   const setTime = useReminders((state) => state.setTime);
   const { hour, minute } = reminderTime(settings, rule);
-  const change = (nextHour: number, nextMinute: number) => {
-    const time = { hour: (nextHour + 24) % 24, minute: (nextMinute + 60) % 60 };
+  /** Later always moves the time on, past the hour, noon and midnight, and earlier moves it back. */
+  const moveTo = (minuteOfDay: number) => {
+    const at = (minuteOfDay + DAY) % DAY;
+    const time = { hour: Math.floor(at / HOUR), minute: at % HOUR };
     setTime(rule, time);
     announce(`${RULE_LABELS[rule]} reminder, ${fmt12(time.hour, time.minute)}`);
   };
+  const now = hour * HOUR + minute;
   const stepMinute = (by: 1 | -1) => {
-    const onStep = minute % MINUTE_STEP === 0;
-    const base = by === 1 || onStep ? Math.floor(minute / MINUTE_STEP) : Math.ceil(minute / MINUTE_STEP);
-    change(hour, (base + by) * MINUTE_STEP);
+    const steps = now / MINUTE_STEP;
+    moveTo((by === 1 ? Math.floor(steps) + 1 : Math.ceil(steps) - 1) * MINUTE_STEP);
   };
   return (
     <>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14, paddingVertical: 8 }}>
-        <Stepper label="Hour" value={String(hour % 12 || 12)} onStep={(by) => change(hour + by, minute)} />
+        <Stepper label="Hour" value={String(hour % 12 || 12)} onStep={(by) => moveTo(now + by * HOUR)} />
         <Text aria-hidden style={face("medium", 34, C.ink)}>
           :
         </Text>
@@ -57,7 +61,7 @@ export function TimeSteppers({ rule, settings }: { rule: RuleId; settings: Notif
                 tone={selected ? "filled" : "outlined"}
                 selected={selected}
                 onPress={() => {
-                  if (!selected) change(hour + 12, minute);
+                  if (!selected) moveTo(now + 12 * HOUR);
                 }}
               />
             );
