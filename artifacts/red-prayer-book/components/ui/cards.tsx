@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { Platform, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { CapsuleButton, Pill } from "@/components/ui/capsule";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { useLargeText } from "@/hooks/useLargeText";
 import { usePalette } from "@/hooks/usePalette";
 import { announce } from "@/lib/announce";
 import { rounded } from "@/theme/spacing";
@@ -45,14 +46,15 @@ export const NOT_SAVED = "Not saved. There may be no room left on this device.";
 /** Something that did not work, said beside the control it belongs to. */
 export function Notice({ children, action }: { children: string; action?: { label: string; onPress: () => void } }) {
   const C = usePalette();
+  const large = useLargeText();
   useEffect(() => {
     // An iPhone has no live regions.
     if (Platform.OS === "ios") announce(children);
   }, [children]);
   return (
-    <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", flexWrap: large ? "wrap" : "nowrap", alignItems: "center", gap: 8 }}>
       <Icon name="alert" size={16} color={C.rubric} />
-      <Text style={[face("italic", 14, C.ink), { flex: 1 }]}>{children}</Text>
+      <Text style={[face("italic", 14, C.ink), { flexGrow: 1, flexShrink: 1, flexBasis: large ? "80%" : 0 }]}>{children}</Text>
       {action ? <Pill label={action.label} height={34} size={14} onPress={action.onPress} /> : null}
     </View>
   );
