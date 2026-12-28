@@ -58,7 +58,7 @@ artifacts/red-prayer-book/
 │   └── saints/[id].tsx              # Saint detail modal
 ├── components/
 │   ├── rule/                        # RuleList (drag, Move up, Move down), AddCard, ReminderRow, TimeSheet
-│   ├── bible/                       # ChapterText, ChapterSheet, VerseSheet, VersionSheet, Scripture (text in the letters of its script), VerseQuote
+│   ├── bible/                       # BibleHeader, ChapterText, ChapterSheet, VerseSheet, VersionSheet, Scripture (text in the letters of its script), VerseQuote
 │   ├── readings/                    # WeekStrip, DayReadings
 │   ├── settings/                    # SettingsSheets (reminders, calendar, placeholder pages), NameSheet
 │   ├── book/
