@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Text, View } from "react-native";
+import { AccessibilityInfo, Platform, Text } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { Icon } from "@/components/ui/Icon";
 import { PressableScale } from "@/components/ui/PressableScale";
@@ -11,6 +11,10 @@ import { hitTarget, rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
 
 const SHOWN_MS = 8000;
+
+/** A browser cannot tell, and the web version of this call always answers yes. */
+const screenReaderOn = () =>
+  Platform.OS === "web" ? Promise.resolve(false) : AccessibilityInfo.isScreenReaderEnabled().catch(() => false);
 
 /**
  * Says what was removed and offers it back. With a screen reader on it stays until it is
@@ -44,11 +48,9 @@ export function UndoToast({
     if (message === null) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let left = false;
-    AccessibilityInfo.isScreenReaderEnabled()
-      .catch(() => false)
-      .then((reading) => {
-        if (!left && !reading) timer = setTimeout(() => expire.current(), SHOWN_MS);
-      });
+    void screenReaderOn().then((reading) => {
+      if (!left && !reading) timer = setTimeout(() => expire.current(), SHOWN_MS);
+    });
     return () => {
       left = true;
       if (timer) clearTimeout(timer);
