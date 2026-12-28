@@ -341,6 +341,9 @@ importers:
       '@expo-google-fonts/eb-garamond':
         specifier: ^0.4.3
         version: 0.4.3
+      '@expo-google-fonts/ponomar':
+        specifier: ^0.4.0
+        version: 0.4.0
       '@expo/cli':
         specifier: 54.0.23
         version: 54.0.23(expo-router@6.0.23)(expo@54.0.34)(react-native@0.81.5(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.1.0))(typescript@5.9.3)
@@ -416,6 +419,9 @@ importers:
       expo-web-browser:
         specifier: ~15.0.10
         version: 15.0.11(expo@54.0.34)(react-native@0.81.5(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.1.0))
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       react:
         specifier: 'catalog:'
         version: 19.1.0
@@ -1518,6 +1524,9 @@ packages:
 
   '@expo-google-fonts/eb-garamond@0.4.3':
     resolution: {integrity: sha512-8HsDPKN6vDlzxZLgo3UFcyr4uvtY33TBpM65owySnF8cy8hq0ss8AWmBvT/lMRJ/wfcoaPP8gFQsizPRvr0nqg==}
+
+  '@expo-google-fonts/ponomar@0.4.0':
+    resolution: {integrity: sha512-BDmau9AoKJ8vhv5Z5XtDJ+6f5ZyTEbJIV/P4J41fVnGkbWKyGH7z5u1yod9L83PczjEhBtAoOefEJXkZdY/aKA==}
 
   '@expo/cli@54.0.23':
     resolution: {integrity: sha512-km0h72SFfQCmVycH/JtPFTVy69w6Lx1cHNDmfLfQqgKFYeeHTjx7LVDP4POHCtNxFP2UeRazrygJhlh4zz498g==}
@@ -4246,6 +4255,9 @@ packages:
     peerDependenciesMeta:
       picomatch:
         optional: true
+
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
 
   figures@6.1.0:
     resolution: {integrity: sha512-d+l3qxjSesT4V7v2fh+QnmFnUWv9lSpjarhShNTgBOfA0ttejbQUAlHLitbjkoRiDulW0OPoQPYIGhIC8ohejg==}
@@ -7398,6 +7410,8 @@ snapshots:
     optional: true
 
   '@expo-google-fonts/eb-garamond@0.4.3': {}
+
+  '@expo-google-fonts/ponomar@0.4.0': {}
 
   '@expo/cli@54.0.23(expo-router@6.0.23)(expo@54.0.34)(react-native@0.81.5(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.1.0))(typescript@5.9.3)':
     dependencies:
@@ -10627,6 +10641,8 @@ snapshots:
   fdir@6.5.0(picomatch@4.0.4):
     optionalDependencies:
       picomatch: 4.0.4
+
+  fflate@0.8.4: {}
 
   figures@6.1.0:
     dependencies:
