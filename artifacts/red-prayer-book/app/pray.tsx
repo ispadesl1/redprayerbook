@@ -22,6 +22,7 @@ import { ScreenScroll, TopBar, VellumScreen, useHomeInset } from "@/components/u
 import { usePalette } from "@/hooks/usePalette";
 import { usePresence } from "@/hooks/usePresence";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { useToday } from "@/hooks/useToday";
 import { announce } from "@/lib/announce";
 import { recordActivity, recordPrayerRead } from "@/lib/db";
 import { VISIT_MS, prayerVisit, recordVisit } from "@/lib/history";
@@ -312,7 +313,7 @@ function Divider() {
 
 function EndCard({ rule, prayers, onMarked, onDone }: { rule: RuleId; prayers: Prayer[]; onMarked: () => void; onDone: () => void }) {
   const C = usePalette();
-  const today = localYmd(new Date());
+  const today = localYmd(useToday());
   const already = usePrefs((state) => (state.prayedRules[today] ?? []).includes(rule));
   const markRulePrayed = usePrefs((state) => state.markRulePrayed);
   const name = `${RULE_LABELS[rule].toLowerCase()} rule`;
@@ -347,7 +348,8 @@ function EndCard({ rule, prayers, onMarked, onDone }: { rule: RuleId; prayers: P
 function LaterToday({ rule }: { rule: RuleId }) {
   const C = usePalette();
   const rules = usePrefs((state) => state.rules);
-  const prayed = usePrefs((state) => state.prayedRules[localYmd(new Date())]);
+  const today = localYmd(useToday());
+  const prayed = usePrefs((state) => state.prayedRules[today]);
   const later = laterRule(rule, rules, prayed ?? []);
   if (!later) return null;
   return (
