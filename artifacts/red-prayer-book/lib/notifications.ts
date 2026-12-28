@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { RuleId } from '@/lib/rules';
 
 export async function initNotifications(): Promise<void> {
   if (Platform.OS === 'web') return;
@@ -14,8 +15,7 @@ export async function initNotifications(): Promise<void> {
         shouldShowList: true,
       }),
     });
-    const s = await getNotifSettings();
-    await applySchedule(s);
+    await queueSchedule(await getNotifSettings());
   } catch {}
 }
 
@@ -57,8 +57,26 @@ export async function getNotifSettings(): Promise<NotifSettings> {
 export async function saveNotifSettings(settings: NotifSettings): Promise<void> {
   await AsyncStorage.setItem(NOTIF_KEY, JSON.stringify(settings));
   if (Platform.OS !== 'web') {
-    await applySchedule(settings);
+    await queueSchedule(settings);
   }
+}
+
+let scheduling: Promise<void> = Promise.resolve();
+let waiting: NotifSettings | null = null;
+
+/**
+ * Applies schedules one at a time. Each one cancels and rebuilds every reminder, so two
+ * running together, as when the time is changed in quick steps, would leave duplicates.
+ */
+function queueSchedule(settings: NotifSettings): Promise<void> {
+  waiting = settings;
+  scheduling = scheduling.then(async () => {
+    if (!waiting) return;
+    const next = waiting;
+    waiting = null;
+    await applySchedule(next);
+  });
+  return scheduling;
 }
 
 export async function requestPermissions(): Promise<boolean> {
@@ -74,10 +92,15 @@ export async function requestPermissions(): Promise<boolean> {
   }
 }
 
-function fmt12(hour: number, minute: number): string {
+export function fmt12(hour: number, minute: number): string {
   const ampm = hour < 12 ? 'AM' : 'PM';
   const h = hour % 12 === 0 ? 12 : hour % 12;
   return `${h}:${String(minute).padStart(2, '0')} ${ampm}`;
+}
+
+/** Opens the rule the reminder is for. */
+function ruleData(rule: RuleId) {
+  return { screen: 'rule', rule };
 }
 
 async function applySchedule(s: NotifSettings): Promise<void> {
@@ -89,9 +112,9 @@ async function applySchedule(s: NotifSettings): Promise<void> {
       await N.scheduleNotificationAsync({
         content: {
           title: '☀ Morning Prayers',
-          body: 'Begin your day with the Trisagion and morning prayers.',
+          body: 'Begin your day with your morning rule.',
           sound: true,
-          data: { slug: 'morning-trisagion', screen: 'prayer' },
+          data: ruleData('morning'),
         },
         trigger: {
           type: N.SchedulableTriggerInputTypes.DAILY,
@@ -107,7 +130,7 @@ async function applySchedule(s: NotifSettings): Promise<void> {
           title: '◎ Midday Prayer',
           body: `${fmt12(s.middayHour, s.middayMinute)} · Pause for a moment of prayer.`,
           sound: true,
-          data: { slug: 'midday-prayer', screen: 'prayer' },
+          data: ruleData('midday'),
         },
         trigger: {
           type: N.SchedulableTriggerInputTypes.DAILY,
@@ -121,9 +144,9 @@ async function applySchedule(s: NotifSettings): Promise<void> {
       await N.scheduleNotificationAsync({
         content: {
           title: '☽ Evening Prayers',
-          body: 'Close your day with Evening Prayers and thanksgiving.',
+          body: 'Close your day with your evening rule.',
           sound: true,
-          data: { slug: 'evening-trisagion', screen: 'prayer' },
+          data: ruleData('evening'),
         },
         trigger: {
           type: N.SchedulableTriggerInputTypes.DAILY,

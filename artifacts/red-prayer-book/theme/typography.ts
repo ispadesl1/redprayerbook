@@ -1,3 +1,5 @@
+import type { TextStyle } from "react-native";
+
 export const fonts = {
   regular: "EBGaramond_400Regular",
   medium: "EBGaramond_500Medium",
@@ -16,6 +18,9 @@ export const fonts = {
   bodyMedium: "EBGaramond_500Medium",
   bodySemi: "EBGaramond_600SemiBold",
   bodyBold: "EBGaramond_700Bold",
+  // Church Slavonic only. EB Garamond lacks letters of its traditional script and stress marks of its civil one.
+  slavonic: "Ponomar_400Regular",
+  civil: "EBGaramondCivil_400Regular",
 };
 
 export const type = {
@@ -33,3 +38,8 @@ export const type = {
     fontVariant: ["small-caps" as const],
   },
 } as const;
+
+/** One line of type: a named face, a size, a color, and leading as a multiple of the size. */
+export function face(font: keyof typeof fonts, size: number, color: string, leading = 1.3): TextStyle {
+  return { fontFamily: fonts[font], fontSize: size, lineHeight: Math.round(size * leading), color };
+}

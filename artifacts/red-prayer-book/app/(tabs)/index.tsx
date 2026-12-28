@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Image, Pressable, Share, Text, View } from "react-native";
 import { router } from "expo-router";
+import { VerseQuote } from "@/components/bible/VerseQuote";
 import { BadgeItem } from "@/components/ui/BadgeItem";
+import { IconRow, RowCard } from "@/components/ui/IconRow";
 import {
   DropCap,
   HourCheck,
@@ -22,6 +24,8 @@ import { CANONICAL_HOURS, getCurrentHour, type CanonicalHour } from "@/lib/canon
 import { getStreakData, recordStreakToday } from "@/lib/db";
 import { getPrayerBySlug } from "@/lib/prayers";
 import { isHourKept, localYmd, usePrefs } from "@/lib/prefs";
+import { CALENDAR_NAMES } from "@/lib/readings";
+import { prayedLine } from "@/lib/rules";
 import { fonts } from "@/theme/typography";
 
 const TODAYS_PRAYER =
@@ -115,10 +119,7 @@ function HourAndFast({
           );
         })}
       </View>
-      <Text style={{ fontFamily: fonts.italic, fontSize: 19, lineHeight: 28, color: C.ink, marginTop: 8 }}>
-        “{hour.verse}”
-      </Text>
-      <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: C.ink2, marginTop: 2 }}>{hour.verseRef}</Text>
+      <VerseQuote passage={hour.passage} words={hour.verse} reference={hour.verseRef} style={{ marginTop: 8 }} />
       <Pressable onPress={() => router.push(`/hours?id=${hour.id}` as never)} style={{ minHeight: 44, justifyContent: "center" }}>
         <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 18 }}>Pray {hour.name} ›</Text>
       </Pressable>
@@ -216,6 +217,7 @@ export default function Home() {
   const toggleHour = usePrefs((state) => state.toggleHour);
   const today = useToday();
   const ymd = localYmd(today);
+  const prayed = usePrefs((state) => state.prayedRules[ymd]);
   const [hourId, setHourId] = useState(getCurrentHour().id);
   const [badges, setBadges] = useState<Record<string, number>>({});
 
@@ -317,6 +319,12 @@ export default function Home() {
 
       <Ornament />
       <SmallCaps>The rule of prayer</SmallCaps>
+      <View style={{ marginTop: 10, marginBottom: 6 }}>
+        <RowCard>
+          <IconRow icon="cross" title="My prayer rule" detail={prayedLine(prayed)} onPress={() => router.push("/rule?from=home" as never)} />
+          <IconRow icon="book" title="Daily readings" detail={CALENDAR_NAMES[style]} onPress={() => router.push("/readings?from=home" as never)} />
+        </RowCard>
+      </View>
       <View>
         {RULE_LINKS.map((link) => (
           <TocRow key={link.title} title={link.title} page={link.page ?? "›"} onPress={() => router.push(link.href as never)} />

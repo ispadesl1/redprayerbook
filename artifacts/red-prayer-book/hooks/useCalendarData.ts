@@ -14,6 +14,8 @@ export function useLiturgicalDay(date: Date, style: CalendarStyle) {
   const queryKey = ["orthocal-day", style, ymd] as const;
   return useQuery({
     queryKey,
+    // Saved days are read first, so a phone with no connection still runs the query.
+    networkMode: "always",
     retry: false,
     staleTime: 6 * 60 * 60 * 1000,
     queryFn: async (): Promise<LiturgicalDay> => {
@@ -33,6 +35,8 @@ export function useLiturgicalMonth(year: number, monthIndex: number, style: Cale
   const queryKey = ["orthocal-month", style, year, monthIndex] as const;
   return useQuery({
     queryKey,
+    // Saved days are read first, so a phone with no connection still runs the query.
+    networkMode: "always",
     retry: false,
     staleTime: 6 * 60 * 60 * 1000,
     queryFn: async (): Promise<LiturgicalDay[]> => {

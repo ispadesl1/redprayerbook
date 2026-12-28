@@ -9,11 +9,12 @@ import {
   EBGaramond_700Bold_Italic,
   useFonts,
 } from "@expo-google-fonts/eb-garamond";
+import { Ponomar_400Regular } from "@expo-google-fonts/ponomar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, router, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -21,6 +22,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { usePalette } from "@/hooks/usePalette";
+import { useReminderTaps } from "@/hooks/useReminderTaps";
+import { useStackOptions } from "@/hooks/useStackOptions";
 import { initNotifications } from "@/lib/notifications";
 import { loadPrefs, usePrefs } from "@/lib/prefs";
 import { fonts } from "@/theme/typography";
@@ -35,6 +38,7 @@ const queryClient = new QueryClient({
 
 function RootLayoutNav() {
   const C = usePalette();
+  const stackOptions = useStackOptions();
   const onboardingDone = usePrefs((state) => state.onboardingDone);
   const pathname = usePathname();
   useEffect(() => {
@@ -46,17 +50,11 @@ function RootLayoutNav() {
     return <View style={{ flex: 1, backgroundColor: C.paper }} />;
   }
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: C.paper },
-      }}
-    >
+    <Stack screenOptions={stackOptions}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="onboarding/[step]" options={{ presentation: "modal", headerShown: false }} />
       <Stack.Screen name="prayers/[slug]" options={{ presentation: "modal", headerShown: false }} />
       <Stack.Screen name="saints/[id]" options={{ presentation: "modal", headerShown: false }} />
-      <Stack.Screen name="settings" options={{ presentation: "modal", headerShown: false }} />
       <Stack.Screen name="bookmarks" options={{ presentation: "modal", headerShown: false }} />
       <Stack.Screen name="book" options={{ headerShown: false }} />
     </Stack>
@@ -99,25 +97,23 @@ export default function RootLayout() {
     EBGaramond_600SemiBold_Italic,
     EBGaramond_700Bold,
     EBGaramond_700Bold_Italic,
+    Ponomar_400Regular,
+    EBGaramondCivil_400Regular: require("@/assets/fonts/EBGaramondCivil_400Regular.ttf"),
   });
 
-  const notifListenerRef = useRef<{ remove: () => void } | null>(null);
+  const fontsSettled = fontsLoaded || fontError !== null;
 
   useEffect(() => {
     loadPrefs();
   }, []);
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync();
-      initNotifications();
-      setupNotificationListener();
-    }
-    return () => {
-      notifListenerRef.current?.remove();
-      notifListenerRef.current = null;
-    };
-  }, [fontsLoaded, fontError]);
+    if (!fontsSettled) return;
+    SplashScreen.hideAsync();
+    initNotifications();
+  }, [fontsSettled]);
+
+  useReminderTaps(fontsSettled && prefsRead === "ready");
 
   useEffect(() => {
     if (Platform.OS === "web" && typeof document !== "undefined") {
@@ -125,26 +121,7 @@ export default function RootLayout() {
     }
   }, [C.paper]);
 
-  const setupNotificationListener = async () => {
-    if (Platform.OS === "web") return;
-    try {
-      const N = await import("expo-notifications");
-      notifListenerRef.current = N.addNotificationResponseReceivedListener((response) => {
-        const data = response.notification.request.content.data as Record<string, string> | undefined;
-        const slug = data?.slug;
-        const screen = data?.screen;
-        if (slug && screen === "prayer") {
-          setTimeout(() => {
-            router.push(`/prayers/${slug}` as never);
-          }, 300);
-        }
-      });
-    } catch {
-      // Notifications are unavailable on this platform.
-    }
-  };
-
-  if (!fontsLoaded && !fontError) return null;
+  if (!fontsSettled) return null;
   if (prefsRead === "failed") {
     return (
       <SafeAreaProvider>

@@ -17,6 +17,15 @@ export const radii = {
   pill: 2,
 };
 
+/** Corner radii for the capsule controls and rounded cards. */
+export const rounded = {
+  note: 16,
+  card: 24,
+  dialog: 28,
+  sheet: 32,
+  capsule: 999,
+};
+
 export const shadows = {
   card: {
     shadowColor: "transparent",

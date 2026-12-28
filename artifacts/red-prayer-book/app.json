@@ -19,6 +19,7 @@
     },
     "android": {
       "package": "app.redprayerbook",
+      "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#F5EFE3"

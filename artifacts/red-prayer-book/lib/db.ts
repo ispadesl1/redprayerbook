@@ -1,8 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { incrementBadge } from '@/lib/badges';
+import { DEFAULT_BIBLE_VERSION } from '@/lib/bible-versions';
 
 type Bookmark = { id: string; page_index: number; label: string | null; created_at: number };
-type Highlight = { id: string; book: string; chapter: number; verse: number; color: string; created_at: number };
+/** One verse of one Bible. */
+type VersePlace = { version: string; book: string; chapter: number; verse: string };
+export type Highlight = VersePlace & { id: string; color: string };
+/** Highlights from before there was a choice of Bibles have a number for the verse and no version. */
+type StoredHighlight = Omit<Highlight, 'version' | 'verse'> & { version?: string; verse: string | number; created_at: number };
 export type PrayerIntention = { id: string; intention: string; prayerText: string; created_at: number };
 
 export type PrayerBookmark = {
@@ -53,10 +58,9 @@ function newId(): string {
 
 export async function recordActivity(kind: ActivityKind, text: string, key?: string): Promise<void> {
   try {
-    const list = await read<ActivityEntry>(KEYS.activity);
-    if (key && list.some((item) => item.key === key)) return;
-    list.unshift({ id: newId(), kind, text, at: Date.now(), key });
-    await write(KEYS.activity, list.slice(0, 200));
+    await change<ActivityEntry>(KEYS.activity, (list) =>
+      key && list.some((item) => item.key === key) ? list : [{ id: newId(), kind, text, at: Date.now(), key }, ...list].slice(0, 200),
+    );
   } catch {
     // The prayer, hour, highlight, or bookmark is already stored.
   }
@@ -64,8 +68,7 @@ export async function recordActivity(kind: ActivityKind, text: string, key?: str
 
 export async function removeActivity(key: string): Promise<void> {
   try {
-    const list = await read<ActivityEntry>(KEYS.activity);
-    await write(KEYS.activity, list.filter((item) => item.key !== key));
+    await change<ActivityEntry>(KEYS.activity, (list) => list.filter((item) => item.key !== key));
   } catch {
     // Leaving the earlier line is safer than failing the uncheck.
   }
@@ -87,6 +90,23 @@ async function read<T>(key: string): Promise<T[]> {
 
 async function write<T>(key: string, data: T[]): Promise<void> {
   await AsyncStorage.setItem(key, JSON.stringify(data));
+}
+
+let changes: Promise<void> = Promise.resolve();
+
+/**
+ * Changes a stored list, one change at a time so that none is lost to another. It throws when
+ * the list cannot be read, because writing then would replace what is there.
+ */
+function change<T>(key: string, edit: (list: T[]) => T[]): Promise<void> {
+  const next = changes.then(async () => {
+    const raw = await AsyncStorage.getItem(key);
+    const list: T[] = raw ? JSON.parse(raw) : [];
+    const edited = edit(list);
+    if (edited !== list) await write(key, edited);
+  });
+  changes = next.catch(() => {});
+  return next;
 }
 
 function todayStr(): string {
@@ -163,16 +183,26 @@ export async function getStreakData(): Promise<StreakData> {
 
 // ─── Prayer reads ─────────────────────────────────────────────────────────────
 
-export async function recordPrayerRead(slug: string, title?: string): Promise<void> {
-  const reads = await read<PrayerRead>(KEYS.prayerReads);
+export async function recordPrayerRead(slug: string, title: string): Promise<void> {
+  await recordPrayersRead([slug]);
+  await recordActivity('prayer', `Read ${title}`, `prayer:${slug}:${todayStr()}`);
+}
+
+/** Counts each prayer once a day. */
+export async function recordPrayersRead(slugs: string[]): Promise<void> {
   const date = todayStr();
-  const already = reads.some((item) => item.slug === slug && item.date === date);
-  if (!already) {
-    reads.unshift({ slug, date, timestamp: Date.now() });
-    await write(KEYS.prayerReads, reads);
-    await incrementBadge('daily_prayers');
+  let added = 0;
+  try {
+    await change<PrayerRead>(KEYS.prayerReads, (reads) => {
+      const counted = new Set(reads.filter((item) => item.date === date).map((item) => item.slug));
+      const fresh = slugs.filter((slug) => !counted.has(slug)).map((slug) => ({ slug, date, timestamp: Date.now() }));
+      added = fresh.length;
+      return added > 0 ? [...fresh, ...reads] : reads;
+    });
+    if (added > 0) await incrementBadge('daily_prayers', added);
+  } catch {
+    // The prayers were read, and only the count misses them.
   }
-  if (title) await recordActivity('prayer', `Read ${title}`, `prayer:${slug}:${date}`);
 }
 
 export async function recordBibleChapter(bookId: string, chapter: number): Promise<void> {
@@ -210,23 +240,29 @@ export async function listBookmarks(): Promise<{ id: string; page_index: number;
 
 // ─── Highlights ───────────────────────────────────────────────────────────────
 
-export async function addHighlight(book: string, chapter: number, verse: number, color: string, bookName?: string): Promise<void> {
-  const list = await read<Highlight>(KEYS.highlights);
-  list.unshift({
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    book,
-    chapter,
-    verse,
-    color,
-    created_at: Date.now(),
-  });
-  await write(KEYS.highlights, list);
-  await recordActivity('highlight', `Highlighted ${bookName ?? book} ${chapter}:${verse}`, `highlight:${book}:${chapter}:${verse}`);
+/** King James verses keep the keys they had before there was a choice of Bibles. */
+function placeKey({ version, book, chapter, verse }: VersePlace): string {
+  return `${version === DEFAULT_BIBLE_VERSION ? '' : `${version}:`}${book}:${chapter}:${verse}`;
 }
 
-export async function listHighlights(): Promise<{ id: string; book: string; chapter: number; verse: number; color: string }[]> {
-  const list = await read<Highlight>(KEYS.highlights);
-  return list.map(({ id, book, chapter, verse, color }) => ({ id, book, chapter, verse, color }));
+function readHighlight({ id, version = DEFAULT_BIBLE_VERSION, book, chapter, verse, color }: StoredHighlight): Highlight {
+  return { id, version, book, chapter, verse: String(verse), color };
+}
+
+/** `name` is the verse as the activity list names it. */
+export async function addHighlight(place: VersePlace, color: string, name: string): Promise<void> {
+  await change<StoredHighlight>(KEYS.highlights, (list) => [{ id: newId(), ...place, color, created_at: Date.now() }, ...list]);
+  await recordActivity('highlight', `Highlighted ${name}`, `highlight:${placeKey(place)}`);
+}
+
+export async function removeHighlight(place: VersePlace): Promise<void> {
+  const key = placeKey(place);
+  await change<StoredHighlight>(KEYS.highlights, (list) => list.filter((item) => placeKey(readHighlight(item)) !== key));
+  await removeActivity(`highlight:${key}`);
+}
+
+export async function listHighlights(): Promise<Highlight[]> {
+  return (await read<StoredHighlight>(KEYS.highlights)).map(readHighlight);
 }
 
 // ─── Prayer intentions ────────────────────────────────────────────────────────

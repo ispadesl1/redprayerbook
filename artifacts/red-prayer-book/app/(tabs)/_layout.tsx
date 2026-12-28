@@ -1,32 +1,25 @@
-import { Tabs, usePathname, router } from "expo-router";
+import { Tabs } from "expo-router";
 import { Pressable, Text, View } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePalette } from "@/hooks/usePalette";
-import { useFrame } from "@/components/ui/manuscript";
+import { onSpaceKey, useFrame } from "@/components/ui/manuscript";
+import { TabDock, dockHeight, pressTab, type TabItem } from "@/components/ui/TabDock";
 import { fonts } from "@/theme/typography";
 import { layout } from "@/theme/spacing";
 import { formatCivilDate } from "@/lib/calendar";
 import { getCurrentHour } from "@/lib/canonicalHours";
 
-type MCI = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
-
-const TABS: { name: string; href: string; label: string; icon: MCI }[] = [
-  { name: "index", href: "/", label: "Home", icon: "home-outline" },
-  { name: "prayers", href: "/prayers", label: "Prayers", icon: "cross" },
-  { name: "calendar", href: "/calendar", label: "Calendar", icon: "calendar-month-outline" },
-  { name: "bible", href: "/bible", label: "Bible", icon: "book-open-outline" },
-  { name: "you", href: "/you", label: "You", icon: "account-outline" },
+const TABS: TabItem[] = [
+  { name: "index", label: "Home", icon: "home" },
+  { name: "prayers", label: "Prayers", icon: "cross" },
+  { name: "calendar", label: "Calendar", icon: "calendar" },
+  { name: "(bible)", label: "Bible", icon: "book", first: "bible/index" },
+  { name: "(you)", label: "You", icon: "person", first: "you" },
 ];
 
-function isActive(path: string, href: string) {
-  if (href === "/") return path === "/" || path === "/index";
-  return path === href || path.startsWith(`${href}/`);
-}
-
-function ContentsRail() {
+function ContentsRail({ state, navigation }: BottomTabBarProps) {
   const C = usePalette();
-  const path = usePathname();
   const hour = getCurrentHour();
   return (
     <View
@@ -55,15 +48,19 @@ function ContentsRail() {
       <Text style={{ fontFamily: fonts.italic, fontSize: 15, color: C.ink2, marginTop: 6, marginBottom: 32 }}>
         A pocket prayer book for Orthodox Christians
       </Text>
-      {TABS.map((tab) => {
-        const active = isActive(path, tab.href);
+      {state.routes.map((route, index) => {
+        const tab = TABS.find((item) => item.name === route.name);
+        if (!tab) return null;
+        const active = state.index === index;
+        const open = () => pressTab({ state, navigation, tabs: TABS }, index);
         return (
           <Pressable
-            key={tab.name}
+            key={route.key}
             accessibilityRole="tab"
             aria-selected={active}
             aria-current={active ? "page" : undefined}
-            onPress={() => router.push(tab.href as never)}
+            onPress={open}
+            {...({ onKeyDown: onSpaceKey(open) } as object)}
             style={(state) => {
               const focused = "focused" in state && Boolean((state as { focused?: boolean }).focused);
               return {
@@ -102,56 +99,20 @@ export default function TabLayout() {
   const { wide } = useFrame();
 
   return (
-    <View style={{ flex: 1, flexDirection: wide ? "row" : "column", backgroundColor: C.paper }}>
-      {wide ? <ContentsRail /> : null}
-      <View style={{ flex: 1 }}>
-        <Tabs
-          screenOptions={{
-            headerShown: false,
-            tabBarActiveTintColor: C.rubric,
-            tabBarInactiveTintColor: C.ink2,
-            tabBarLabelStyle: {
-              fontFamily: fonts.medium,
-              fontSize: 13,
-              lineHeight: 18,
-              height: 22,
-              letterSpacing: 0.4,
-              fontVariant: ["small-caps"],
-              textTransform: "none",
-            },
-            tabBarStyle: wide
-              ? { display: "none", height: 0 }
-              : {
-                  position: "absolute",
-                  backgroundColor: C.paper,
-                  borderTopColor: C.rule,
-                  borderTopWidth: 1,
-                  height: 78 + insets.bottom,
-                  paddingBottom: insets.bottom + 12,
-                  paddingTop: 6,
-                  elevation: 0,
-                  shadowOpacity: 0,
-                },
-            tabBarItemStyle: {
-              borderTopWidth: 0,
-            },
-            sceneStyle: { backgroundColor: C.paper },
-          }}
-        >
-          {TABS.map((tab) => (
-            <Tabs.Screen
-              key={tab.name}
-              name={tab.name}
-              options={{
-                title: tab.label,
-                tabBarIcon: ({ focused }) => (
-                  <MaterialCommunityIcons name={tab.icon} size={20} color={focused ? C.rubric : C.ink2} />
-                ),
-              }}
-            />
-          ))}
-        </Tabs>
-      </View>
+    <View style={{ flex: 1, backgroundColor: C.paper }}>
+      <Tabs
+        tabBar={(props) => (wide ? <ContentsRail {...props} /> : <TabDock {...props} tabs={TABS} />)}
+        screenOptions={{
+          headerShown: false,
+          tabBarPosition: wide ? "left" : "bottom",
+          tabBarStyle: { height: dockHeight(insets.bottom) },
+          sceneStyle: { backgroundColor: C.paper },
+        }}
+      >
+        {TABS.map((tab) => (
+          <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.label }} />
+        ))}
+      </Tabs>
     </View>
   );
 }

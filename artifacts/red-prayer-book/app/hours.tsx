@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Share, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { VerseQuote } from "@/components/bible/VerseQuote";
 import {
   HourCheck,
   ManuscriptScroll,
@@ -98,10 +99,7 @@ export default function HoursScreen() {
           {current.subtitle} · {current.timeLabel}
           {now ? " · now" : ""}
         </Text>
-        <Text style={{ fontFamily: fonts.italic, fontSize: 19, lineHeight: 28, color: C.ink, marginTop: 16 }}>
-          “{current.verse}”
-        </Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: C.ink2, marginTop: 2 }}>{current.verseRef}</Text>
+        <VerseQuote passage={current.passage} words={current.verse} reference={current.verseRef} style={{ marginTop: 16 }} />
         <View style={{ flexDirection: "row", alignItems: "center", marginTop: 8 }}>
           <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 17, color: C.ink }}>
             {kept ? "Prayed today" : "Mark this hour as prayed"}

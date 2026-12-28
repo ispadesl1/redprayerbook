@@ -6,6 +6,7 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
+import { EASE_OUT } from '@/theme/motion';
 import { motion } from '@/theme/spacing';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
@@ -28,8 +29,8 @@ export function FadeIn({
       translateY.value = 0;
       return;
     }
-    opacity.value = withDelay(delay, withTiming(1, { duration: motion.enterMs }));
-    translateY.value = withDelay(delay, withTiming(0, { duration: motion.enterMs }));
+    opacity.value = withDelay(delay, withTiming(1, { duration: motion.enterMs, easing: EASE_OUT }));
+    translateY.value = withDelay(delay, withTiming(0, { duration: motion.enterMs, easing: EASE_OUT }));
   }, [delay, opacity, reduced, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({

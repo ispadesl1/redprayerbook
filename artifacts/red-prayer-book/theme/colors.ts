@@ -7,6 +7,7 @@ export type Palette = {
   onRubric: string;
   rule: string;
   rule2: string;
+  overlayEdge: string;
   scrim: string;
   highlight: string;
   byzantineCrimson: string;
@@ -20,6 +21,7 @@ export type Palette = {
   candlelightAmber: string;
   ashWhite: string;
   liturgicalGreen: string;
+  progressTrack: string;
   martyrRed: string;
   surface: string;
   surfaceElevated: string;
@@ -41,6 +43,7 @@ const light: Palette = {
   onRubric: "#FBF5EA",
   rule: "#D8CAB2",
   rule2: "#C4B293",
+  overlayEdge: "#C4B293",
   scrim: "rgba(31,26,22,0.45)",
   highlight: "rgba(155,28,28,0.10)",
   byzantineCrimson: "#9B1C1C",
@@ -54,6 +57,7 @@ const light: Palette = {
   candlelightAmber: "#9B1C1C",
   ashWhite: "#F5EFE3",
   liturgicalGreen: "#3E5344",
+  progressTrack: "#857562",
   martyrRed: "#9B1C1C",
   surface: "#F5EFE3",
   surfaceElevated: "#EEE5D4",
@@ -75,7 +79,8 @@ const night: Palette = {
   onRubric: "#1C1814",
   rule: "#4A3F34",
   rule2: "#5C4E40",
-  scrim: "rgba(0,0,0,0.55)",
+  overlayEdge: "#857562",
+  scrim: "rgba(0,0,0,0.78)",
   highlight: "rgba(224,138,126,0.18)",
   byzantineCrimson: "#E08A7E",
   sacredGold: "#E08A7E",
@@ -87,7 +92,8 @@ const night: Palette = {
   iconGold: "#E08A7E",
   candlelightAmber: "#E08A7E",
   ashWhite: "#F6EDE0",
-  liturgicalGreen: "#CDBBA4",
+  liturgicalGreen: "#A9C2AE",
+  progressTrack: "#8E7C68",
   martyrRed: "#E08A7E",
   surface: "#1C1814",
   surfaceElevated: "#2A241C",
