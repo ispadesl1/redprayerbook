@@ -15,6 +15,8 @@ import { face } from "@/theme/typography";
 
 const SHEET_MAX_WIDTH = 480;
 const SHEET_SIDE = 15;
+/** Between the grabber's touch area and the Close button. */
+const GRABBER_GAP = 8;
 const DISMISS_DISTANCE = 90;
 const DISMISS_SPEED = 900;
 
@@ -42,9 +44,9 @@ type SheetProps = {
 
 /**
  * A bottom sheet over a dimmed page. It enters and leaves from the bottom edge, and the
- * grabber can be tapped or pulled down to close it. The grabber's touch area stops short of
- * the Close button, so neither can take the other's tap. A field in a sheet stays above the
- * keyboard.
+ * grabber can be tapped or pulled down to close it. The grabber's touch area stops 8 points
+ * short of the Close button, so neither can take the other's tap. A field in a sheet stays
+ * above the keyboard.
  */
 export function Sheet(props: SheetProps) {
   const [mounted, setMounted] = useState(props.open);
@@ -145,8 +147,8 @@ function SheetPanel({ open, onClose, title, children, footer, scrollRef, setMoun
               style={{
                 position: "absolute",
                 top: 0,
-                left: SHEET_SIDE + hitTarget,
-                right: SHEET_SIDE + hitTarget,
+                left: SHEET_SIDE + hitTarget + GRABBER_GAP,
+                right: SHEET_SIDE + hitTarget + GRABBER_GAP,
                 height: hitTarget,
                 alignItems: "center",
                 paddingTop: 12,
