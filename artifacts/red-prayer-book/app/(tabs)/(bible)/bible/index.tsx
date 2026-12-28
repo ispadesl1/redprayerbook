@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { FlatList, Text, View } from "react-native";
 import { router } from "expo-router";
+import { BibleHeader } from "@/components/bible/BibleHeader";
 import { ChapterSheet } from "@/components/bible/ChapterSheet";
 import { Scripture } from "@/components/bible/Scripture";
-import { VersionPill, VersionSheet, useBibleVersion } from "@/components/bible/VersionSheet";
-import { CircleButton, Segmented } from "@/components/ui/capsule";
+import { VersionSheet, useBibleVersion } from "@/components/bible/VersionSheet";
+import { Segmented } from "@/components/ui/capsule";
 import { Card, CardRule, Eyebrow } from "@/components/ui/cards";
 import { Icon } from "@/components/ui/Icon";
 import { PressableScale } from "@/components/ui/PressableScale";
@@ -15,7 +16,7 @@ import type { SearchResult } from "@/lib/bible-fetch";
 import { formatReference, formatVerse, type BibleBook, type BibleSection, type Testament } from "@/lib/bible-structure";
 import { SEARCH_LIMIT, bookIn, isKept, searchBible, sectionsIn } from "@/lib/bible-text";
 import type { BibleVersion } from "@/lib/bible-versions";
-import { hitTarget, rounded } from "@/theme/spacing";
+import { rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
 
 const TESTAMENTS: { value: Testament; label: string }[] = [
@@ -48,13 +49,7 @@ export default function BibleBooks() {
 
   const header = (
     <View style={{ gap: 10 }}>
-      <View style={{ minHeight: hitTarget, flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Text accessibilityRole="header" style={[face("medium", 26, C.ink, 1.15), { flex: 1 }]}>
-          Holy Scripture
-        </Text>
-        <CircleButton icon="history" label="History" fill={C.paper2} onPress={() => router.push("/history" as never)} />
-        <VersionPill onPress={() => setVersions(true)} />
-      </View>
+      <BibleHeader title="Holy Scripture" onVersions={() => setVersions(true)} />
       <SearchField value={query} onChange={setQuery} label={isKept(version) ? "Search this Bible" : "Search the chapters you have opened"} />
       {words ? null : <Segmented options={TESTAMENTS} value={testament} onChange={setTestament} label="Which testament" />}
     </View>

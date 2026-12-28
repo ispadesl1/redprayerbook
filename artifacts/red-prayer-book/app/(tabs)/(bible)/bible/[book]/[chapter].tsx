@@ -1,22 +1,22 @@
 import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { BibleHeader } from "@/components/bible/BibleHeader";
 import { ChapterSheet } from "@/components/bible/ChapterSheet";
 import { ChapterText } from "@/components/bible/ChapterText";
-import { VersionPill, VersionSheet, useBibleVersion } from "@/components/bible/VersionSheet";
-import { CircleButton } from "@/components/ui/capsule";
+import { VersionSheet, useBibleVersion } from "@/components/bible/VersionSheet";
 import { EmptyCard } from "@/components/ui/cards";
-import { Icon } from "@/components/ui/Icon";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { ScreenScroll, VellumScreen, useDockInset } from "@/components/ui/VellumScreen";
 import { useBibleChapter } from "@/hooks/useBibleChapter";
+import { useLargeText } from "@/hooks/useLargeText";
 import { usePalette } from "@/hooks/usePalette";
 import { announce } from "@/lib/announce";
 import { isChapterMissing } from "@/lib/bible-fetch";
 import { formatReference, getBookById, type BibleBook } from "@/lib/bible-structure";
 import { bookIn, countVerses, elsewhereIn } from "@/lib/bible-text";
 import { BIBLE_VERSIONS } from "@/lib/bible-versions";
-import { hitTarget, rounded } from "@/theme/spacing";
+import { hitTarget } from "@/theme/spacing";
 import { face } from "@/theme/typography";
 
 const toBooks = () => router.dismissTo("/bible" as never);
@@ -44,6 +44,7 @@ export default function ChapterScreen() {
 function Reader({ asked, chapter, verse }: { asked: Pick<BibleBook, "id" | "name">; chapter: number; verse?: string }) {
   const C = usePalette();
   const bottom = useDockInset();
+  const large = useLargeText();
   const version = useBibleVersion();
   const [picking, setPicking] = useState(false);
   const [versions, setVersions] = useState(false);
@@ -58,6 +59,9 @@ function Reader({ asked, chapter, verse }: { asked: Pick<BibleBook, "id" | "name
   const reference = formatReference(book ?? asked, chapter);
   const count = verses ? countVerses(verses) : 0;
   const after = book?.chapters.find((item) => item > chapter);
+  const length = (
+    <Text style={[face("italic", 14, C.ink2), { textAlign: "center" }]}>{count > 0 ? `${count} ${count === 1 ? "verse" : "verses"}` : " "}</Text>
+  );
 
   const open = (to: Pick<BibleBook, "id" | "name">, next: number) => {
     setPicking(false);
@@ -70,34 +74,18 @@ function Reader({ asked, chapter, verse }: { asked: Pick<BibleBook, "id" | "name
 
   return (
     <VellumScreen bottom={bottom} gap={10}>
-      <View style={{ minHeight: hitTarget, flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <View style={{ flex: 1, alignItems: "flex-start" }}>
-          {book ? (
-            <PressableScale
-              onPress={() => setPicking(true)}
-              accessibilityLabel={`${reference}, choose a chapter`}
-              style={{ minHeight: hitTarget, maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: rounded.capsule }}
-            >
-              <Text style={[face("medium", 26, C.ink, 1.15), { flexShrink: 1 }]}>{reference}</Text>
-              <Icon name="down" size={16} color={C.rubric} stroke={1.8} />
-            </PressableScale>
+      <BibleHeader title={reference} onChoose={book ? () => setPicking(true) : undefined} onVersions={() => setVersions(true)} />
+      <View style={{ paddingBottom: large ? 8 : 0, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.rule }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <SubLink label={"‹\u00a0Books"} spoken="All books" onPress={toBooks} />
+          {large ? null : length}
+          {book && after ? (
+            <SubLink end label={`${formatReference(book, after)}\u00a0›`} spoken={`Next, ${formatReference(book, after)}`} onPress={() => open(book, after)} />
           ) : (
-            <Text accessibilityRole="header" style={face("medium", 26, C.ink, 1.15)}>
-              {reference}
-            </Text>
+            <View style={{ flex: 1 }} />
           )}
         </View>
-        <CircleButton icon="history" label="History" fill={C.paper2} onPress={() => router.push("/history" as never)} />
-        <VersionPill onPress={() => setVersions(true)} />
-      </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.rule }}>
-        <SubLink label="‹ Books" spoken="All books" onPress={toBooks} />
-        <Text style={face("italic", 14, C.ink2)}>{count > 0 ? `${count} ${count === 1 ? "verse" : "verses"}` : " "}</Text>
-        {book && after ? (
-          <SubLink end label={`${formatReference(book, after)} ›`} spoken={`Next, ${formatReference(book, after)}`} onPress={() => open(book, after)} />
-        ) : (
-          <View style={{ flex: 1 }} />
-        )}
+        {large ? length : null}
       </View>
       {book && verses ? (
         <ChapterText
@@ -154,8 +142,10 @@ function Reader({ asked, chapter, verse }: { asked: Pick<BibleBook, "id" | "name
 
 function SubLink({ label, spoken, end, onPress }: { label: string; spoken: string; end?: boolean; onPress: () => void }) {
   const C = usePalette();
+  const large = useLargeText();
   return (
-    <View style={{ flex: 1, alignItems: end ? "flex-end" : "flex-start" }}>
+    // With large text, the name of the next chapter needs whatever room "Books" leaves.
+    <View style={{ flex: large && !end ? undefined : 1, alignItems: end ? "flex-end" : "flex-start" }}>
       <PressableScale onPress={onPress} accessibilityLabel={spoken} style={{ minWidth: hitTarget, minHeight: hitTarget, justifyContent: "center", alignItems: end ? "flex-end" : "flex-start" }}>
         <Text style={[face("medium", 15, C.rubric), { textAlign: end ? "right" : "left" }]}>{label}</Text>
       </PressableScale>
