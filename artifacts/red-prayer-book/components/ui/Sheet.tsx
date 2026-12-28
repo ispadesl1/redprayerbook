@@ -5,6 +5,7 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CapsuleButton, CircleButton } from "@/components/ui/capsule";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { usePalette } from "@/hooks/usePalette";
 import { usePresence } from "@/hooks/usePresence";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -42,7 +43,8 @@ type SheetProps = {
 /**
  * A bottom sheet over a dimmed page. It enters and leaves from the bottom edge, and the
  * grabber can be tapped or pulled down to close it. The grabber's touch area stops short of
- * the Close button, so neither can take the other's tap.
+ * the Close button, so neither can take the other's tap. A field in a sheet stays above the
+ * keyboard.
  */
 export function Sheet(props: SheetProps) {
   const [mounted, setMounted] = useState(props.open);
@@ -56,6 +58,10 @@ function SheetPanel({ open, onClose, title, children, footer, scrollRef, setMoun
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const { height: screen } = useWindowDimensions();
+  const keyboard = useKeyboardHeight();
+  const [covered, setCovered] = useState(keyboard);
+  // A closing sheet keeps its shape while the keyboard leaves.
+  if (open && covered !== keyboard) setCovered(keyboard);
   const measured = useRef(false);
   const height = useSharedValue(screen);
   const offset = useSharedValue(screen);
@@ -86,7 +92,9 @@ function SheetPanel({ open, onClose, title, children, footer, scrollRef, setMoun
 
   return (
     <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <GestureHandlerRootView style={{ flex: 1, justifyContent: "flex-end", alignItems: "center" }}>
+      <GestureHandlerRootView
+        style={{ flex: 1, justifyContent: "flex-end", alignItems: "center", paddingTop: Math.max(insets.top, 24) + 8 }}
+      >
         <Animated.View style={[{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }, dim]}>
           <Scrim onPress={onClose} />
         </Animated.View>
@@ -105,11 +113,11 @@ function SheetPanel({ open, onClose, title, children, footer, scrollRef, setMoun
             {
               width: "100%",
               maxWidth: SHEET_MAX_WIDTH,
-              maxHeight: screen - Math.max(insets.top, 24) - 8,
+              flexShrink: 1,
               gap: 10,
               paddingTop: 35,
               paddingHorizontal: SHEET_SIDE,
-              paddingBottom: Math.max(insets.bottom, 16),
+              paddingBottom: Math.max(insets.bottom, 16, covered > 0 ? covered + 12 : 0),
               backgroundColor: C.paper2,
               borderWidth: 1,
               borderBottomWidth: 0,
@@ -143,7 +151,14 @@ function SheetPanel({ open, onClose, title, children, footer, scrollRef, setMoun
               <View style={{ width: 44, height: 5, borderRadius: rounded.capsule, backgroundColor: C.ink2 }} />
             </View>
           </GestureDetector>
-          <ScrollView ref={scrollRef} bounces={false} showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>
+          <ScrollView
+            ref={scrollRef}
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            style={{ flexGrow: 0 }}
+            contentContainerStyle={{ gap: 10 }}
+          >
             {children}
           </ScrollView>
           {footer}
