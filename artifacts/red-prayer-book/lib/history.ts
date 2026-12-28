@@ -67,6 +67,20 @@ export function prayerVisit(prayer: Prayer): Visit {
   };
 }
 
+/** A page of the printed book, counted from 1. */
+export function bookPageVisit(page: number): Visit {
+  return { id: `book:${page}`, kind: "page", title: `Page ${page}`, detail: "The printed book", href: `/book?page=${page}` };
+}
+
+const QUOTE_LENGTH = 96;
+
+/** The start of a verse in quotation marks, cut between words when it is long. */
+export function quoteVerse(text: string): string {
+  if (text.length <= QUOTE_LENGTH) return `“${text}”`;
+  const cut = text.lastIndexOf(" ", QUOTE_LENGTH);
+  return `“${text.slice(0, cut).replace(/[\s,;:.]+$/, "")}…”`;
+}
+
 /** Empties the history and returns what was in it, so it can be put back. */
 export function clearHistory(): HistoryEntry[] {
   const { items } = useHistory.getState();

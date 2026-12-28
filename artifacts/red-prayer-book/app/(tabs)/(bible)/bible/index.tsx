@@ -1,328 +1,168 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Clipboard,
-  Platform,
-  Pressable,
-  ScrollView,
-  Share,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as Haptics from "expo-haptics";
+import { useEffect, useState } from "react";
+import { FlatList, Text, View } from "react-native";
+import { router } from "expo-router";
+import { ChapterSheet } from "@/components/bible/ChapterSheet";
+import { VersionPill, VersionSheet } from "@/components/bible/VersionSheet";
+import { CircleButton, Segmented } from "@/components/ui/capsule";
+import { Card, CardRule, Eyebrow } from "@/components/ui/cards";
+import { Icon } from "@/components/ui/Icon";
+import { PressableScale } from "@/components/ui/PressableScale";
+import { SearchField } from "@/components/ui/SearchField";
+import { ScreenScroll, VellumScreen, useDockInset, useRoomForFixedHeader } from "@/components/ui/VellumScreen";
 import { usePalette } from "@/hooks/usePalette";
-import { useFrame } from "@/components/ui/manuscript";
-import { addHighlight, listHighlights, recordBibleChapter } from "@/lib/db";
-import { incrementBadge } from "@/lib/badges";
-import { BIBLE_SECTIONS, getBookById, type BibleBook } from "@/lib/bible-structure";
-import { fetchChapter, searchBibleCache, type BibleChapter, type SearchResult } from "@/lib/bible-fetch";
-import { fonts } from "@/theme/typography";
+import { searchBibleCache, type SearchResult } from "@/lib/bible-fetch";
+import { BIBLE_SECTIONS, formatReference, type BibleBook, type Testament } from "@/lib/bible-structure";
+import { hitTarget, rounded } from "@/theme/spacing";
+import { face } from "@/theme/typography";
 
-function tap(style: "light" | "medium" = "light") {
-  if (Platform.OS === "web") return;
-  Haptics.impactAsync(style === "light" ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-}
+const TESTAMENTS: { value: Testament; label: string }[] = [
+  { value: "OT", label: "Old Testament" },
+  { value: "NT", label: "New Testament" },
+];
 
-export default function Bible() {
+const openChapter = (bookId: string, chapter: number, verse?: number) =>
+  router.push(`/bible/${bookId}/${chapter}${verse ? `?verse=${verse}` : ""}` as never);
+
+export default function BibleBooks() {
   const C = usePalette();
-  const insets = useSafeAreaInsets();
-  const { wide } = useFrame();
-  const tabHeight = useBottomTabBarHeight();
-  const bottom = wide ? 24 : tabHeight + 16;
+  const bottom = useDockInset();
+  const fixedHeader = useRoomForFixedHeader();
+  const [testament, setTestament] = useState<Testament>("NT");
+  const [query, setQuery] = useState("");
+  const [picking, setPicking] = useState(false);
+  const [book, setBook] = useState<BibleBook | null>(null);
+  const [versions, setVersions] = useState(false);
+  const words = query.trim();
 
-  const [view, setView] = useState<"books" | "chapters" | "reading">("books");
-  const [selectedBook, setSelectedBook] = useState<BibleBook | null>(null);
-  const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
-  const [testament, setTestament] = useState<"OT" | "NT">("NT");
-  const [chapterData, setChapterData] = useState<BibleChapter | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [highlightedVerses, setHighlightedVerses] = useState<Set<number>>(new Set());
-  const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
-  const [actionModal, setActionModal] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
-  const [searching, setSearching] = useState(false);
-  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const searchVersion = useRef(0);
-
-  useEffect(() => () => {
-    if (searchTimer.current) clearTimeout(searchTimer.current);
-  }, []);
-
-  const handleSearchChange = useCallback((text: string) => {
-    setSearchQuery(text);
-    setSearchResults([]);
-    if (searchTimer.current) clearTimeout(searchTimer.current);
-    if (!text.trim()) {
-      setSearching(false);
-      return;
-    }
-    setSearching(true);
-    const version = ++searchVersion.current;
-    searchTimer.current = setTimeout(async () => {
-      const results = await searchBibleCache(text);
-      if (version === searchVersion.current) {
-        setSearchResults(results);
-        setSearching(false);
-      }
-    }, 300);
-  }, []);
-
-  const loadHighlights = useCallback(async (bookId: string, chapter: number) => {
-    const all = await listHighlights();
-    setHighlightedVerses(new Set(all.filter((item) => item.book === bookId && item.chapter === chapter).map((item) => item.verse)));
-  }, []);
-
-  const loadChapter = useCallback(async (bookId: string, chapter: number) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await fetchChapter(bookId, chapter);
-      setChapterData(data);
-      await loadHighlights(bookId, chapter);
-      await recordBibleChapter(bookId, chapter);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load chapter");
-    } finally {
-      setLoading(false);
-    }
-  }, [loadHighlights]);
-
-  useEffect(() => {
-    if (view === "reading" && selectedBook && selectedChapter) {
-      loadChapter(selectedBook.id, selectedChapter);
-    }
-  }, [view, selectedBook, selectedChapter, loadChapter]);
-
-  const handleHighlight = async () => {
-    if (selectedVerse == null || !selectedBook || !selectedChapter) return;
-    setHighlightedVerses((prev) => new Set(prev).add(selectedVerse));
-    setActionModal(false);
-    try {
-      await addHighlight(selectedBook.id, selectedChapter, selectedVerse, C.highlight, selectedBook.name);
-      await incrementBadge("share_verses");
-    } catch {
-      // The verse stays marked on screen; the save can be retried.
-    }
+  const chooseBook = (next: BibleBook) => {
+    if (next.chapters === 1) return openChapter(next.id, 1);
+    setBook(next);
+    setPicking(true);
   };
 
-  const verseText = chapterData?.verses.find((verse) => verse.verse === selectedVerse)?.text;
-
-  const sections = BIBLE_SECTIONS.filter((section) => section.testament === testament);
-  const searchingNow = searchQuery.trim().length > 0;
+  const header = (
+    <View style={{ gap: 10 }}>
+      <View style={{ minHeight: hitTarget, flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Text accessibilityRole="header" style={[face("medium", 26, C.ink, 1.15), { flex: 1 }]}>
+          Holy Scripture
+        </Text>
+        <CircleButton icon="history" label="History" fill={C.paper2} onPress={() => router.push("/history" as never)} />
+        <VersionPill onPress={() => setVersions(true)} />
+      </View>
+      <SearchField value={query} onChange={setQuery} label="Search the chapters you have opened" />
+      {words ? null : <Segmented options={TESTAMENTS} value={testament} onChange={setTestament} label="Which testament" />}
+    </View>
+  );
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.paper, paddingTop: wide ? 12 : insets.top }}>
-      {view === "books" ? (
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: fonts.medium, fontSize: 34, color: C.ink, textAlign: "center", marginTop: 18 }}>Holy Scripture</Text>
-          <Text style={{ fontFamily: fonts.italic, fontSize: 15, color: C.ink2, textAlign: "center", marginTop: 4 }}>
-            King James Version
-          </Text>
-          <View style={{ marginHorizontal: 22, borderBottomWidth: 1, borderBottomColor: C.ink2, minHeight: 48, flexDirection: "row", alignItems: "center", marginTop: 12 }}>
-            <TextInput
-              value={searchQuery}
-              onChangeText={handleSearchChange}
-              placeholder="Search cached verses"
-              placeholderTextColor={C.ink2}
-              style={{ flex: 1, fontFamily: fonts.regular, fontSize: 18, lineHeight: 26, color: C.ink, minHeight: 44, paddingVertical: 8 }}
-              autoCorrect={false}
-            />
-            {searching ? <ActivityIndicator color={C.rubric} /> : null}
-          </View>
-          {searchingNow ? (
-            <FlatList
-              data={searchResults}
-              keyExtractor={(item) => `${item.bookId}-${item.chapter}-${item.verse}`}
-              contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: bottom + 24 }}
-              ListEmptyComponent={
-                searching ? null : (
-                  <Text style={{ fontFamily: fonts.italic, color: C.ink2, fontSize: 17, marginTop: 24 }}>
-                    No cached verses match. Open a chapter first; search looks through chapters already read.
-                  </Text>
-                )
-              }
-              renderItem={({ item }) => {
-                const book = getBookById(item.bookId);
-                if (!book) return null;
-                return (
-                  <Pressable
-                    onPress={() => {
-                      setSelectedBook(book);
-                      setSelectedChapter(item.chapter);
-                      setSearchQuery("");
-                      setSearchResults([]);
-                      setView("reading");
-                    }}
-                    style={({ pressed }) => ({ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.rule, backgroundColor: pressed ? C.highlight : "transparent" })}
-                  >
-                    <Text style={{ fontFamily: fonts.medium, color: C.rubric, fontSize: 16 }}>
-                      {book.name} {item.chapter}:{item.verse}
-                    </Text>
-                    <Text style={{ fontFamily: fonts.regular, color: C.ink, fontSize: 16, lineHeight: 24, marginTop: 4 }} numberOfLines={3}>
-                      {item.text}
-                    </Text>
-                  </Pressable>
-                );
-              }}
-            />
-          ) : (
-            <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: bottom + 28 }}>
-              <View style={{ flexDirection: "row", justifyContent: "center", gap: 22, marginVertical: 12 }}>
-                {(["OT", "NT"] as const).map((item) => {
-                  const on = testament === item;
-                  return (
-                    <Pressable key={item} onPress={() => { setTestament(item); tap(); }} style={{ minHeight: 44, justifyContent: "center" }}>
-                      <Text style={{ fontFamily: fonts.medium, fontSize: 18, color: on ? C.rubric : C.ink2, borderBottomWidth: on ? 1 : 0, borderBottomColor: C.rubric, fontVariant: ["small-caps"] }}>
-                        {item === "OT" ? "Old Testament" : "New Testament"}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              {sections.map((section) => (
-                <View key={section.id} style={{ marginBottom: 18 }}>
-                  <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: C.rubric, fontVariant: ["small-caps"], marginBottom: 6 }}>{section.title}</Text>
-                  {section.books.map((book) => (
-                    <Pressable
-                      key={book.id}
-                      onPress={() => { tap(); setSelectedBook(book); setView("chapters"); }}
-                      style={({ pressed }) => ({ flexDirection: "row", alignItems: "baseline", minHeight: 44, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.rule, backgroundColor: pressed ? C.highlight : "transparent" })}
-                    >
-                      <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 18, color: C.ink }}>
-                        {book.name}
-                        {book.deuterocanonical ? " · deuterocanonical" : ""}
-                      </Text>
-                      <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: C.ink2 }}>{book.abbr}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ))}
-            </ScrollView>
-          )}
-        </View>
-      ) : null}
-
-      {view === "chapters" && selectedBook ? (
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingTop: 8 }}>
-            <Pressable onPress={() => setView("books")} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 8 }}>
-              <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 18 }}>‹ Books</Text>
-            </Pressable>
-            <Text style={{ flex: 1, textAlign: "center", fontFamily: fonts.medium, fontSize: 22, color: C.ink }}>{selectedBook.name}</Text>
-            <View style={{ width: 64 }} />
-          </View>
-          <FlatList
-            data={Array.from({ length: selectedBook.chapters }, (_, index) => index + 1)}
-            keyExtractor={(item) => String(item)}
-            numColumns={5}
-            contentContainerStyle={{ padding: 16, paddingBottom: bottom + 24 }}
-            renderItem={({ item }) => (
-              <Pressable
-                onPress={() => { tap("medium"); setSelectedChapter(item); setView("reading"); }}
-                style={{ width: "20%", aspectRatio: 1.3, alignItems: "center", justifyContent: "center" }}
-              >
-                <Text style={{ fontFamily: fonts.regular, fontSize: 18, color: C.ink, fontVariant: ["oldstyle-nums"] }}>{item}</Text>
-              </Pressable>
-            )}
-          />
-        </View>
-      ) : null}
-
-      {view === "reading" && selectedBook && selectedChapter ? (
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingTop: 8 }}>
-            <Pressable onPress={() => setView("chapters")} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 8 }}>
-              <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 18 }}>‹ {selectedBook.abbr}</Text>
-            </Pressable>
-            <Text style={{ flex: 1, textAlign: "center", fontFamily: fonts.medium, fontSize: 20, color: C.ink }}>
-              {selectedBook.name} {selectedChapter}
-            </Text>
-            <Text style={{ color: C.ink2, fontFamily: fonts.medium, fontSize: 14, paddingRight: 8 }}>KJV</Text>
-          </View>
-          {loading ? (
-            <ActivityIndicator color={C.rubric} style={{ marginTop: 32 }} />
-          ) : error ? (
-            <View style={{ padding: 24, alignItems: "center" }}>
-              <Text style={{ fontFamily: fonts.italic, fontSize: 17, color: C.ink, textAlign: "center" }}>{error}</Text>
-              <Pressable onPress={() => loadChapter(selectedBook.id, selectedChapter)} style={{ marginTop: 16, backgroundColor: C.rubric, paddingHorizontal: 18, paddingVertical: 10 }}>
-                <Text style={{ color: C.onRubric, fontFamily: fonts.medium, fontSize: 16 }}>Retry</Text>
-              </Pressable>
+    <VellumScreen bottom={bottom} gap={10}>
+      {fixedHeader || words ? header : null}
+      {words ? (
+        <Matches words={words} />
+      ) : (
+        <ScreenScroll key={testament} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+          {fixedHeader ? null : header}
+          {BIBLE_SECTIONS.filter((section) => section.testament === testament).map((section) => (
+            <View key={section.id} style={{ gap: 8 }}>
+              <Eyebrow>{section.title}</Eyebrow>
+              <Card style={{ paddingVertical: 1, paddingLeft: 15, paddingRight: 13 }}>
+                {section.books.map((item, index) => (
+                  <View key={item.id}>
+                    {index > 0 ? <CardRule /> : null}
+                    <BookRow book={item} onPress={() => chooseBook(item)} />
+                  </View>
+                ))}
+              </Card>
             </View>
-          ) : (
-            <ScrollView
-              style={{ marginBottom: bottom + 56 }}
-              contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 28, maxWidth: 680, alignSelf: "center", width: "100%" }}
-            >
-              {chapterData?.verses.map((verse) => {
-                const marked = highlightedVerses.has(verse.verse);
-                return (
-                  <Pressable
-                    key={verse.verse}
-                    onLongPress={() => { tap("medium"); setSelectedVerse(verse.verse); setActionModal(true); }}
-                    style={({ pressed }) => ({
-                      flexDirection: "row",
-                      gap: 10,
-                      paddingVertical: 6,
-                      backgroundColor: marked ? C.highlight : pressed ? C.highlight : "transparent",
-                    })}
-                  >
-                    <Text style={{ width: 28, textAlign: "right", color: C.rubric, fontFamily: fonts.regular, fontSize: 15, lineHeight: 26, fontVariant: ["oldstyle-nums"] }}>
-                      {verse.verse}
-                    </Text>
-                    <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 18, lineHeight: 28, color: C.ink }}>{verse.text}</Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          )}
-          <View style={{ position: "absolute", left: 0, right: 0, bottom, borderTopWidth: 1, borderTopColor: C.rule, backgroundColor: C.paper, flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 8 }}>
-            <Pressable disabled={selectedChapter === 1} onPress={() => setSelectedChapter((chapter) => (chapter ?? 1) - 1)} style={{ opacity: selectedChapter === 1 ? 0.35 : 1, minHeight: 44, justifyContent: "center" }}>
-              <Text style={{ color: C.rubric, fontSize: 18 }}>‹ Prev</Text>
-            </Pressable>
-            <Pressable disabled={selectedChapter === selectedBook.chapters} onPress={() => setSelectedChapter((chapter) => (chapter ?? 1) + 1)} style={{ opacity: selectedChapter === selectedBook.chapters ? 0.35 : 1, minHeight: 44, justifyContent: "center" }}>
-              <Text style={{ color: C.rubric, fontSize: 18 }}>Next ›</Text>
-            </Pressable>
-          </View>
-        </View>
+          ))}
+        </ScreenScroll>
+      )}
+      {book ? (
+        <ChapterSheet
+          book={book}
+          open={picking}
+          onClose={() => setPicking(false)}
+          onChoose={(chapter) => {
+            setPicking(false);
+            openChapter(book.id, chapter);
+          }}
+        />
       ) : null}
+      <VersionSheet open={versions} onClose={() => setVersions(false)} />
+    </VellumScreen>
+  );
+}
 
-      {actionModal ? (
-        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: 0, justifyContent: "flex-end" }}>
-          <Pressable style={{ flex: 1, backgroundColor: C.scrim }} onPress={() => setActionModal(false)} />
-          <View style={{ backgroundColor: C.paper, padding: 20, paddingBottom: bottom }}>
-            <Text style={{ fontFamily: fonts.medium, fontSize: 18, color: C.ink, marginBottom: 8 }}>Verse {selectedVerse}</Text>
-            <Pressable onPress={handleHighlight} style={{ minHeight: 48, justifyContent: "center" }}>
-              <Text style={{ fontFamily: fonts.regular, fontSize: 18, color: C.rubric }}>Highlight</Text>
-            </Pressable>
-            <Pressable
-              onPress={async () => {
-                if (verseText) Clipboard.setString(verseText);
-                setActionModal(false);
-              }}
-              style={{ minHeight: 48, justifyContent: "center" }}
-            >
-              <Text style={{ fontFamily: fonts.regular, fontSize: 18, color: C.ink }}>Copy</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                if (verseText && selectedBook && selectedChapter) {
-                  Share.share({ message: `${selectedBook.name} ${selectedChapter}:${selectedVerse} (KJV)\n${verseText}` });
-                }
-                setActionModal(false);
-              }}
-              style={{ minHeight: 48, justifyContent: "center" }}
-            >
-              <Text style={{ fontFamily: fonts.regular, fontSize: 18, color: C.ink }}>Share</Text>
-            </Pressable>
-          </View>
-        </View>
-      ) : null}
-    </View>
+function BookRow({ book, onPress }: { book: BibleBook; onPress: () => void }) {
+  const C = usePalette();
+  const count = `${book.chapters} ${book.chapters === 1 ? "chapter" : "chapters"}`;
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityLabel={[book.name, book.deuterocanonical ? "deuterocanonical" : "", count].filter(Boolean).join(", ")}
+      style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 }}
+    >
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text style={face("medium", 17, C.ink, 1.2)}>{book.name}</Text>
+        {book.deuterocanonical ? <Text style={face("italic", 13, C.ink2)}>Deuterocanonical</Text> : null}
+      </View>
+      <Text style={face("italic", 14, C.ink2)}>{count}</Text>
+      <Icon name="chevronRight" size={16} color={C.ink2} />
+    </PressableScale>
+  );
+}
+
+/** Verses with these words, from chapters already kept on the device. */
+function Matches({ words }: { words: string }) {
+  const C = usePalette();
+  const [found, setFound] = useState<{ words: string; results: SearchResult[] } | null>(null);
+
+  useEffect(() => {
+    let left = false;
+    const timer = setTimeout(async () => {
+      const results = await searchBibleCache(words);
+      if (!left) setFound({ words, results });
+    }, 300);
+    return () => {
+      left = true;
+      clearTimeout(timer);
+    };
+  }, [words]);
+
+  return (
+    <FlatList
+      data={found?.results ?? []}
+      keyExtractor={(item) => `${item.bookId}-${item.chapter}-${item.verse}`}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      style={{ marginHorizontal: -20 }}
+      contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingBottom: 12 }}
+      ListEmptyComponent={
+        <Text style={face("italic", 16, C.ink2)}>
+          {found?.words === words ? "No verse has those words. The search looks through the chapters you have opened." : "Searching…"}
+        </Text>
+      }
+      renderItem={({ item }) => (
+        <PressableScale
+          onPress={() => openChapter(item.bookId, item.chapter, item.verse)}
+          style={{
+            gap: 3,
+            paddingVertical: 11,
+            paddingHorizontal: 15,
+            borderRadius: rounded.card,
+            borderWidth: 1,
+            borderColor: C.rule,
+            backgroundColor: C.paper2,
+          }}
+        >
+          <Text style={face("semibold", 16, C.rubric)}>
+            {formatReference(item.bookId, item.chapter)}:{item.verse}
+          </Text>
+          <Text numberOfLines={3} style={face("regular", 16, C.ink, 1.35)}>
+            {item.text}
+          </Text>
+        </PressableScale>
+      )}
+    />
   );
 }

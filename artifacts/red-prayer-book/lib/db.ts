@@ -224,6 +224,12 @@ export async function addHighlight(book: string, chapter: number, verse: number,
   await recordActivity('highlight', `Highlighted ${bookName ?? book} ${chapter}:${verse}`, `highlight:${book}:${chapter}:${verse}`);
 }
 
+export async function removeHighlight(book: string, chapter: number, verse: number): Promise<void> {
+  const list = await read<Highlight>(KEYS.highlights);
+  await write(KEYS.highlights, list.filter((item) => item.book !== book || item.chapter !== chapter || item.verse !== verse));
+  await removeActivity(`highlight:${book}:${chapter}:${verse}`);
+}
+
 export async function listHighlights(): Promise<{ id: string; book: string; chapter: number; verse: number; color: string }[]> {
   const list = await read<Highlight>(KEYS.highlights);
   return list.map(({ id, book, chapter, verse, color }) => ({ id, book, chapter, verse, color }));

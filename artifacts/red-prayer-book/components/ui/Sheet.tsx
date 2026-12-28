@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { Modal, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -35,6 +35,8 @@ type SheetProps = {
   title: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** The scrolling part between the title and the footer. */
+  scrollRef?: Ref<ScrollView>;
 };
 
 /**
@@ -49,7 +51,7 @@ export function Sheet(props: SheetProps) {
   return <SheetPanel {...props} setMounted={setMounted} />;
 }
 
-function SheetPanel({ open, onClose, title, children, footer, setMounted }: SheetProps & { setMounted: (mounted: boolean) => void }) {
+function SheetPanel({ open, onClose, title, children, footer, scrollRef, setMounted }: SheetProps & { setMounted: (mounted: boolean) => void }) {
   const C = usePalette();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
@@ -141,7 +143,7 @@ function SheetPanel({ open, onClose, title, children, footer, setMounted }: Shee
               <View style={{ width: 44, height: 5, borderRadius: rounded.capsule, backgroundColor: C.ink2 }} />
             </View>
           </GestureDetector>
-          <ScrollView bounces={false} showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>
+          <ScrollView ref={scrollRef} bounces={false} showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>
             {children}
           </ScrollView>
           {footer}

@@ -34,6 +34,11 @@ function isPartialChapter(chapter: BibleChapter): boolean {
   return getBookById(chapter.bookId)?.chapters === 1 && chapter.verses.length <= 1;
 }
 
+/** The source breaks lines where its printed page did, sometimes in the middle of a phrase. */
+function flowing(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
 /**
  * Fetch a chapter from the Bible API with caching.
  * Cache key: rpb:bible:{bookId}:{chapter}
@@ -46,7 +51,9 @@ export async function fetchChapter(bookId: string, chapter: number): Promise<Bib
     const cached = await AsyncStorage.getItem(cacheKey);
     if (cached) {
       const stored: BibleChapter = JSON.parse(cached);
-      if (!isPartialChapter(stored)) return stored;
+      if (!isPartialChapter(stored)) {
+        return { ...stored, verses: stored.verses.map((v) => ({ ...v, text: flowing(v.text) })) };
+      }
     }
   } catch (err) {
     console.warn(`Failed to read cache for ${cacheKey}:`, err);
@@ -74,7 +81,7 @@ export async function fetchChapter(bookId: string, chapter: number): Promise<Bib
       chapter,
       verses: data.verses.map((v: any) => ({
         verse: v.verse,
-        text: v.text.trim(),
+        text: flowing(v.text),
       })),
       translation: data.translation_id || 'kjv',
     };
@@ -120,12 +127,13 @@ export async function searchBibleCache(query: string): Promise<SearchResult[]> {
       try {
         const chapter: BibleChapter = JSON.parse(value);
         for (const v of chapter.verses) {
-          if (v.text.toLowerCase().includes(normalized)) {
+          const text = flowing(v.text);
+          if (text.toLowerCase().includes(normalized)) {
             results.push({
               bookId: chapter.bookId,
               chapter: chapter.chapter,
               verse: v.verse,
-              text: v.text,
+              text,
             });
           }
         }
