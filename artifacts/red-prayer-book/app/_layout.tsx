@@ -9,6 +9,7 @@ import {
   EBGaramond_700Bold_Italic,
   useFonts,
 } from "@expo-google-fonts/eb-garamond";
+import { Ponomar_400Regular } from "@expo-google-fonts/ponomar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, router, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -96,6 +97,8 @@ export default function RootLayout() {
     EBGaramond_600SemiBold_Italic,
     EBGaramond_700Bold,
     EBGaramond_700Bold_Italic,
+    Ponomar_400Regular,
+    EBGaramondCivil_400Regular: require("@/assets/fonts/EBGaramondCivil_400Regular.ttf"),
   });
 
   const fontsSettled = fontsLoaded || fontError !== null;

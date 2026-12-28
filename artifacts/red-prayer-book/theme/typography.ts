@@ -18,6 +18,9 @@ export const fonts = {
   bodyMedium: "EBGaramond_500Medium",
   bodySemi: "EBGaramond_600SemiBold",
   bodyBold: "EBGaramond_700Bold",
+  // Church Slavonic only. EB Garamond lacks letters of its traditional script and stress marks of its civil one.
+  slavonic: "Ponomar_400Regular",
+  civil: "EBGaramondCivil_400Regular",
 };
 
 export const type = {
