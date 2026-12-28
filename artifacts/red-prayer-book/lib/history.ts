@@ -1,0 +1,82 @@
+import { createDeviceList } from "@/lib/device-list";
+import { sectionOf } from "@/lib/rules";
+import type { Prayer } from "@/lib/prayers";
+
+export type HistoryEntry = {
+  /** One place in the Bible or the book. Opening it again moves it to the top. */
+  id: string;
+  kind: "verse" | "page";
+  title: string;
+  detail: string;
+  href: string;
+  at: number;
+};
+
+const LIMIT = 200;
+
+function isEntry(value: unknown): value is HistoryEntry {
+  const entry = value as HistoryEntry | null;
+  return (
+    !!entry &&
+    typeof entry.id === "string" &&
+    (entry.kind === "verse" || entry.kind === "page") &&
+    typeof entry.title === "string" &&
+    typeof entry.detail === "string" &&
+    typeof entry.href === "string" &&
+    typeof entry.at === "number"
+  );
+}
+
+const history = createDeviceList<HistoryEntry>("rpb:history", isEntry);
+
+export const useHistory = history.useList;
+export const loadHistory = history.load;
+
+type Visit = Omit<HistoryEntry, "at">;
+
+/** `instead` drops an earlier entry of the same visit, as when the reader moves on to a later verse. */
+export function recordVisit(visit: Visit, instead?: string): void {
+  void history.change((items) =>
+    [{ ...visit, at: Date.now() }, ...items.filter((item) => item.id !== visit.id && item.id !== instead)].slice(0, LIMIT),
+  );
+}
+
+export function verseVisit(bookId: string, chapterName: string, chapter: number, verse: number, detail: string): Visit {
+  return {
+    id: `verse:${bookId}:${chapter}:${verse}`,
+    kind: "verse",
+    title: `${chapterName}:${verse}`,
+    detail,
+    href: `/bible/${bookId}/${chapter}?verse=${verse}`,
+  };
+}
+
+/** A prayer page. "Morning Prayers · p. 5", or its subtitle when the section has the same name. */
+export function prayerVisit(prayer: Prayer): Visit {
+  const section = sectionOf(prayer.slug)?.title ?? "";
+  const about = section === prayer.title ? (prayer.subtitle ?? section) : section;
+  return {
+    id: `prayer:${prayer.slug}`,
+    kind: "page",
+    title: prayer.title,
+    detail: [about, prayer.bookPage ? `p. ${prayer.bookPage}` : ""].filter(Boolean).join(" · "),
+    href: `/prayers/${prayer.slug}`,
+  };
+}
+
+/** Empties the history and returns what was in it, so it can be put back. */
+export function clearHistory(): HistoryEntry[] {
+  const { items } = useHistory.getState();
+  void history.change(() => []);
+  void history.flush();
+  return items;
+}
+
+/** Puts cleared entries back under anything opened since. */
+export function restoreHistory(cleared: HistoryEntry[]): void {
+  void history.change((items) => {
+    const kept = new Set(items.map((item) => item.id));
+    return [...items, ...cleared.filter((item) => !kept.has(item.id))].slice(0, LIMIT);
+  });
+  void history.flush();
+}

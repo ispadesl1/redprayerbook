@@ -366,6 +366,13 @@ export function fastLines(day: LiturgicalDay): { title: string; detail: string }
   };
 }
 
+/** The fasting rule in one line, in the calendar's own words. */
+export function fastSummary(day: LiturgicalDay): string {
+  const level = plainFastPhrase(day.fastLevelDesc);
+  if (day.fastLevel <= 0) return level || "No fast is listed for this day.";
+  return [level, plainFastPhrase(day.fastExceptionDesc)].filter(Boolean).join(" · ");
+}
+
 export function dayTitle(day: LiturgicalDay): string {
   if (day.feasts[0]) return day.feasts[0];
   if (day.saints[0]) return day.saints[0];

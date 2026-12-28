@@ -2,7 +2,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { recordActivity, removeActivity } from "@/lib/db";
+import { DEFAULT_BIBLE_VERSION, isBibleVersion } from "@/lib/bible-versions";
 import { CANONICAL_HOURS } from "@/lib/canonicalHours";
+import { bookRules, isRuleId, readRules, type RuleId, type Rules } from "@/lib/rules";
 import type { Appearance } from "@/theme/colors";
 
 export type CalendarStyle = "new" | "old";
@@ -18,6 +20,12 @@ type Prefs = {
   setReadStep: (step: number) => void;
   ruleChecks: Record<string, string[]>;
   toggleHour: (date: string, hourId: string) => void;
+  rules: Rules;
+  setRule: (id: RuleId, slugs: string[]) => void;
+  prayedRules: Record<string, RuleId[]>;
+  markRulePrayed: (date: string, id: RuleId) => void;
+  bibleVersion: string;
+  setBibleVersion: (id: string) => void;
   displayName: string;
   setDisplayName: (name: string) => void;
   onboardingDone: boolean;
@@ -56,7 +64,7 @@ export const usePrefs = create<Prefs>()(
         const adding = !current.includes(hourId);
         const next = adding ? [...current, hourId] : current.filter((id) => id !== hourId);
         const merged = { ...get().ruleChecks, [date]: next };
-        set({ ruleChecks: pruneChecks(merged) });
+        set({ ruleChecks: pruneDays(merged) });
         const key = `hour:${date}:${hourId}`;
         if (adding) {
           const hour = CANONICAL_HOURS.find((item) => item.id === hourId);
@@ -65,6 +73,16 @@ export const usePrefs = create<Prefs>()(
           void removeActivity(key);
         }
       },
+      rules: bookRules(),
+      setRule: (id, slugs) => set({ rules: { ...get().rules, [id]: slugs } }),
+      prayedRules: {},
+      markRulePrayed: (date, id) => {
+        const prayed = get().prayedRules[date] ?? [];
+        if (prayed.includes(id)) return;
+        set({ prayedRules: pruneDays({ ...get().prayedRules, [date]: [...prayed, id] }) });
+      },
+      bibleVersion: DEFAULT_BIBLE_VERSION,
+      setBibleVersion: (bibleVersion) => set({ bibleVersion }),
       displayName: "",
       setDisplayName: (name) => set({ displayName: name.trim().slice(0, 60) }),
       onboardingDone: false,
@@ -86,6 +104,9 @@ export const usePrefs = create<Prefs>()(
         calendarStyle: state.calendarStyle,
         readStep: state.readStep,
         ruleChecks: state.ruleChecks,
+        rules: state.rules,
+        prayedRules: state.prayedRules,
+        bibleVersion: state.bibleVersion,
         displayName: state.displayName,
         onboardingDone: state.onboardingDone,
       }),
@@ -99,9 +120,20 @@ function applySavedPrefs(saved: Record<string, unknown>) {
   if (saved.calendarStyle === "new" || saved.calendarStyle === "old") patch.calendarStyle = saved.calendarStyle;
   if (typeof saved.readStep === "number") patch.readStep = Math.max(-2, Math.min(4, saved.readStep));
   if (saved.ruleChecks && typeof saved.ruleChecks === "object") patch.ruleChecks = saved.ruleChecks as Record<string, string[]>;
+  patch.rules = readRules(saved.rules);
+  if (saved.prayedRules && typeof saved.prayedRules === "object") patch.prayedRules = readPrayedRules(saved.prayedRules);
+  if (isBibleVersion(saved.bibleVersion)) patch.bibleVersion = saved.bibleVersion;
   if (typeof saved.displayName === "string") patch.displayName = saved.displayName;
   if (typeof saved.onboardingDone === "boolean") patch.onboardingDone = saved.onboardingDone;
   usePrefs.setState(patch);
+}
+
+function readPrayedRules(saved: object): Record<string, RuleId[]> {
+  const days: Record<string, RuleId[]> = {};
+  for (const [date, ids] of Object.entries(saved)) {
+    if (Array.isArray(ids)) days[date] = ids.filter(isRuleId);
+  }
+  return days;
 }
 
 export async function loadPrefs(): Promise<void> {
@@ -144,12 +176,12 @@ export function isHourKept(date: string, hourId: string, checks: Record<string, 
   return (checks[date] ?? []).includes(hourId);
 }
 
-function pruneChecks(checks: Record<string, string[]>, keepDays = 90): Record<string, string[]> {
+function pruneDays<T>(days: Record<string, T>, keepDays = 90): Record<string, T> {
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - keepDays);
   const min = localYmd(cutoff);
-  const next: Record<string, string[]> = {};
-  for (const [key, value] of Object.entries(checks)) {
+  const next: Record<string, T> = {};
+  for (const [key, value] of Object.entries(days)) {
     if (key >= min) next[key] = value;
   }
   return next;

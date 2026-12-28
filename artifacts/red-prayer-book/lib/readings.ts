@@ -1,0 +1,58 @@
+import { findBookByName, type BibleBook } from "@/lib/bible-structure";
+import { MONTHS, dayTitle, type LiturgicalDay, type Reading } from "@/lib/calendar";
+import { recordVisit, verseVisit } from "@/lib/history";
+import { localYmd, type CalendarStyle } from "@/lib/prefs";
+
+export const CALENDAR_NAMES: Record<CalendarStyle, string> = { new: "New Calendar", old: "Old Calendar" };
+
+export function otherCalendar(style: CalendarStyle): CalendarStyle {
+  return style === "new" ? "old" : "new";
+}
+
+/** "14 December" */
+export function churchDate(day: LiturgicalDay): string {
+  return `${day.churchDay} ${MONTHS[day.churchMonth - 1]}`;
+}
+
+/** The day's chief name, and the names to list under it. */
+export function dayNames(day: LiturgicalDay): { heading: string; also: string } {
+  const heading = dayTitle(day);
+  const saints = day.saints.slice(0, day.feasts.length > 0 ? 1 : 2);
+  const also = [...new Set([...day.feasts, ...saints])].filter((name) => name && name !== heading);
+  return { heading, also: also.join(" · ") };
+}
+
+/** The Epistle opens first. A day without one opens its first reading. */
+export function firstReading(day: LiturgicalDay): number {
+  return Math.max(0, day.readings.findIndex((reading) => reading.source === "Epistle"));
+}
+
+/** Monday to Sunday of the week that holds `date`. */
+export function weekOf(date: Date): Date[] {
+  const monday = date.getDate() - ((date.getDay() + 6) % 7);
+  return Array.from({ length: 7 }, (_, index) => new Date(date.getFullYear(), date.getMonth(), monday + index));
+}
+
+/** Where a reading begins: "Galatians 1.11-19" is Galatians, chapter 1, verse 11. */
+function readingStart(reading: Reading): { name: string; book: BibleBook; chapter: number; verse: number } | null {
+  const text = reading.display.trim().replace(/^\d\s?\[(\d)\]\s?Kings/, "$1 Kings");
+  const match = /^((?:\d )?[A-Za-z ]+?) (\d+)(?:\.(\d+))?/.exec(text);
+  const book = match ? findBookByName(match[1]) : undefined;
+  if (!match || !book) return null;
+  const versesOnly = book.chapters === 1 && match[3] === undefined;
+  const chapter = versesOnly ? 1 : Number(match[2]);
+  const verse = Number((versesOnly ? match[2] : match[3]) ?? 1);
+  return chapter <= book.chapters ? { name: match[1], book, chapter, verse } : null;
+}
+
+/** Keeps an opened reading in the history. Composite readings lead back to the day itself. */
+export function recordReadingVisit(reading: Reading, date: Date): void {
+  const detail = "From the day’s readings";
+  const start = readingStart(reading);
+  if (start) {
+    recordVisit(verseVisit(start.book.id, `${start.name} ${start.chapter}`, start.chapter, start.verse, detail));
+    return;
+  }
+  const day = localYmd(date);
+  recordVisit({ id: `reading:${day}:${reading.display}`, kind: "verse", title: reading.display, detail, href: `/readings?date=${day}` });
+}
