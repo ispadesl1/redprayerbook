@@ -65,8 +65,11 @@ function SheetPanel({ open, onClose, title, children, footer, scrollRef, setMoun
   const measured = useRef(false);
   const height = useSharedValue(screen);
   const offset = useSharedValue(screen);
+  /** Once the sheet is leaving, a finger still on the grabber must not hold it back. */
+  const leaving = useSharedValue(false);
 
   useEffect(() => {
+    leaving.value = !open;
     if (!open) {
       offset.value = withTiming(height.value, { duration: reduced ? 0 : motion.sheetOut, easing: EASE_OUT }, (finished) => {
         if (finished) runOnJS(setMounted)(false);
@@ -74,13 +77,14 @@ function SheetPanel({ open, onClose, title, children, footer, scrollRef, setMoun
     } else if (measured.current) {
       offset.value = withTiming(0, { duration: reduced ? 0 : motion.sheetIn, easing: EASE_OUT });
     }
-  }, [height, offset, open, reduced, setMounted]);
+  }, [height, leaving, offset, open, reduced, setMounted]);
 
   const drag = Gesture.Pan()
     .onUpdate((event) => {
-      offset.value = Math.max(0, event.translationY);
+      if (!leaving.value) offset.value = Math.max(0, event.translationY);
     })
     .onEnd((event) => {
+      if (leaving.value) return;
       if (event.translationY > DISMISS_DISTANCE || event.velocityY > DISMISS_SPEED) runOnJS(onClose)();
       else offset.value = withTiming(0, { duration: reduced ? 0 : motion.move, easing: EASE_OUT });
     });
