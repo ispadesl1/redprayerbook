@@ -24,7 +24,7 @@ import { usePresence } from "@/hooks/usePresence";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useToday } from "@/hooks/useToday";
 import { announce } from "@/lib/announce";
-import { recordActivity, recordPrayerRead } from "@/lib/db";
+import { recordActivity, recordPrayersRead } from "@/lib/db";
 import { VISIT_MS, prayerVisit, recordVisit } from "@/lib/history";
 import { goBackOr } from "@/lib/navigation";
 import { localYmd, usePrefs } from "@/lib/prefs";
@@ -318,13 +318,13 @@ function EndCard({ rule, prayers, onMarked, onDone }: { rule: RuleId; prayers: P
   const markRulePrayed = usePrefs((state) => state.markRulePrayed);
   const name = `${RULE_LABELS[rule].toLowerCase()} rule`;
 
-  const mark = async () => {
+  const mark = () => {
     markRulePrayed(localYmd(new Date()), rule);
     onMarked();
     announce(`${RULE_LABELS[rule]} rule marked as prayed`);
     // One line in the record for the whole rule, while each prayer still counts as read.
-    for (const prayer of prayers) await recordPrayerRead(prayer.slug);
-    await recordActivity("prayer", `Prayed the ${name}`);
+    void recordPrayersRead(prayers.map((prayer) => prayer.slug));
+    void recordActivity("prayer", `Prayed the ${name}`);
   };
 
   return (
@@ -338,7 +338,7 @@ function EndCard({ rule, prayers, onMarked, onDone }: { rule: RuleId; prayers: P
       {already ? (
         <CapsuleButton label="Done" onPress={onDone} />
       ) : (
-        <CapsuleButton label="Mark the rule as prayed" icon="check" haptic onPress={() => void mark()} />
+        <CapsuleButton label="Mark the rule as prayed" icon="check" haptic onPress={mark} />
       )}
       <LaterToday rule={rule} />
     </Card>
