@@ -10,6 +10,20 @@ import { face } from "@/theme/typography";
 
 const canShare = Platform.OS !== "web" || (typeof navigator !== "undefined" && "share" in navigator);
 
+/** Answers whether the text reached the clipboard. A browser can refuse it. */
+async function copyText(text: string): Promise<boolean> {
+  // Browsers offer this one on https pages and localhost only.
+  if (Platform.OS === "web" && navigator.clipboard) {
+    return navigator.clipboard.writeText(text).then(
+      () => true,
+      () => false,
+    );
+  }
+  // A phone answers nothing here, and a browser answers false when it could not copy.
+  const done: unknown = Clipboard.setString(text);
+  return done !== false;
+}
+
 /** What can be done with one verse. The caller keeps its text while the sheet leaves. */
 export function VerseSheet({
   open,
@@ -46,6 +60,12 @@ export function VerseSheet({
     if (stored) close();
     else setProblem(NOT_SAVED);
   };
+  const copy = async () => {
+    const done = await copyText(text);
+    setCopied(done);
+    setProblem(done ? null : "The verse could not be copied.");
+    if (done) announce("Copied");
+  };
   return (
     <Sheet open={open} onClose={close} title={reference}>
       <Card style={{ backgroundColor: C.paper, paddingVertical: 14, paddingHorizontal: 18 }}>
@@ -63,11 +83,7 @@ export function VerseSheet({
         tone="outlined"
         height={48}
         size={17}
-        onPress={() => {
-          Clipboard.setString(text);
-          setCopied(true);
-          announce("Copied");
-        }}
+        onPress={() => void copy()}
       />
       {canShare ? (
         <CapsuleButton
