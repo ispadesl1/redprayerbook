@@ -74,6 +74,12 @@ export function versesOf(chapter: string): BibleVerse[] {
   });
 }
 
+/** The first and the last number of a verse: 1 and 2 for "1-2", and 12 twice for "12a". */
+export function numbersOf(verse: string): [first: number, last: number] {
+  const [first, last = first] = verse.split("-").map((number) => parseInt(number, 10));
+  return [first, last];
+}
+
 /** The other way around from `versesOf`. */
 export function joinVerses(verses: BibleVerse[]): string {
   let next = 1;

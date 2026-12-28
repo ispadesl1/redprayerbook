@@ -11,7 +11,7 @@ import { ScreenScroll } from "@/components/ui/VellumScreen";
 import { useReadingSize } from "@/components/ui/TextSizeSheet";
 import { usePalette } from "@/hooks/usePalette";
 import { incrementBadge } from "@/lib/badges";
-import type { BibleVerse } from "@/lib/bible-pack";
+import { numbersOf, type BibleVerse } from "@/lib/bible-pack";
 import { formatReference, formatVerse, type BibleBook } from "@/lib/bible-structure";
 import { referenceIn, type BibleVersion } from "@/lib/bible-versions";
 import { addHighlight, listHighlights, recordBibleChapter, removeHighlight } from "@/lib/db";
@@ -22,10 +22,15 @@ import { face } from "@/theme/typography";
 /** How far below the top edge a verse still counts as the one being read. */
 const READING_LINE = 24;
 
-/** The place of a verse, or of one with the same number when this Bible letters or joins its verses another way. */
+/** The place of a verse, or of one that holds its number when this Bible letters or joins its verses another way. */
 function indexOfVerse(verses: BibleVerse[], wanted: string | undefined): number {
   const exact = verses.findIndex(({ verse }) => verse === wanted);
-  return exact >= 0 || !wanted ? exact : verses.findIndex(({ verse }) => parseInt(verse, 10) === parseInt(wanted, 10));
+  if (exact >= 0 || !wanted) return exact;
+  const [number] = numbersOf(wanted);
+  return verses.findIndex(({ verse }) => {
+    const [first, last] = numbersOf(verse);
+    return first <= number && number <= last;
+  });
 }
 
 /** The verses of one chapter. Mount it with a new `key` for each chapter and each Bible. */

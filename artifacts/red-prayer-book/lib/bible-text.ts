@@ -1,6 +1,6 @@
 import contents from "@/assets/bibles/contents.json";
 import { searchFetched, type SearchResult } from "@/lib/bible-fetch";
-import { CHAPTER_END, chapterOf, textOf, unpackBook, versesOf, type BibleVerse, type PackedBible } from "@/lib/bible-pack";
+import { CHAPTER_END, chapterOf, numbersOf, textOf, unpackBook, versesOf, type BibleVerse, type PackedBible } from "@/lib/bible-pack";
 import { BIBLE_SECTIONS, getBookById, type BibleBook, type BibleSection, type Testament } from "@/lib/bible-structure";
 import { getBibleVersion, type BibleVersion } from "@/lib/bible-versions";
 
@@ -93,7 +93,7 @@ export function keptChapter(version: BibleVersion, bookId: string, chapter: numb
 /** How many numbered verses there are. "1-2" is two, and text before verse 1 is none. */
 export function countVerses(verses: BibleVerse[]): number {
   return verses.reduce((count, { verse }) => {
-    const [first, last = first] = verse.split("-").map((number) => parseInt(number, 10));
+    const [first, last] = numbersOf(verse);
     return first === 0 ? count : count + last - first + 1;
   }, 0);
 }

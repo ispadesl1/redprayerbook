@@ -1,4 +1,4 @@
-import type { BibleVerse } from "@/lib/bible-pack";
+import { numbersOf, type BibleVerse } from "@/lib/bible-pack";
 import { findBookByName, formatReference, getBookByCode, type BibleBook } from "@/lib/bible-structure";
 import { bookIn, isKept, keptChapter } from "@/lib/bible-text";
 import type { BibleVersion } from "@/lib/bible-versions";
@@ -156,7 +156,10 @@ function ownSpans(version: BibleVersion, span: Span): Span[] {
   ];
 }
 
-/** The verses from one number to another. A last verse brings the lettered ones that follow it, as 42:17a. */
+/**
+ * The verses from one number to another, with a joined verse that reaches into them. A last verse
+ * brings the lettered ones that follow it, as 42:17a.
+ */
 function versesOf(version: BibleVersion, { code, from, to }: Span): PlacedVerse[] {
   const book = bookIn(version, getBookByCode(code)?.id ?? "");
   if (!book) return [];
@@ -164,8 +167,8 @@ function versesOf(version: BibleVersion, { code, from, to }: Span): PlacedVerse[
     .filter((chapter) => chapterAt(from) <= chapter && chapter <= chapterAt(to))
     .flatMap((chapter) => keptChapter(version, book.id, chapter).map((verse) => ({ ...verse, book, chapter })))
     .filter(({ chapter, verse }) => {
-      const place = chapter * 1000 + parseInt(verse, 10);
-      return from <= place && place <= to;
+      const [first, last] = numbersOf(verse);
+      return from <= chapter * 1000 + last && chapter * 1000 + first <= to;
     });
 }
 
@@ -177,8 +180,10 @@ function referenceOf(runs: PlacedVerse[][]): string {
     const last = run[run.length - 1];
     if (before?.book.id !== first.book.id) text += `${text ? "; " : ""}${formatReference(first.book, first.chapter)}:`;
     else text += before.chapter === first.chapter ? ", " : `; ${first.chapter}:`;
-    text += first.verse;
-    if (last !== first) text += `-${last.chapter === first.chapter ? "" : `${last.chapter}:`}${last.verse}`;
+    const [start] = first.verse.split("-");
+    const end = last.verse.split("-").pop();
+    const until = last.chapter === first.chapter ? end : `${last.chapter}:${end}`;
+    text += until === start ? start : `${start}-${until}`;
     before = last;
   }
   return text;
