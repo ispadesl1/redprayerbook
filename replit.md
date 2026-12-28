@@ -92,7 +92,7 @@ artifacts/red-prayer-book/
 │   ├── rules.ts                     # The three rules, the book's own order, suggestions
 │   ├── notes.ts, history.ts         # Private notes and history, both built on device-list.ts
 │   ├── readings.ts                  # Church date, week, which readings a day has, and their text in the chosen Bible
-│   ├── bible-versions.ts            # The six Bibles of the picker
+│   ├── bible-versions.ts            # The seven Bibles of the picker
 │   ├── account.ts                   # Stand-in for an account, in memory only
 │   ├── reminders.ts                 # One copy of the reminder settings for the rule page and Settings
 │   ├── notifications.ts             # Morning/midday/evening notification scheduling (lazy expo-notifications)
@@ -106,7 +106,7 @@ artifacts/red-prayer-book/
 │   ├── passages.ts                  # Finds "Gen 17.15-17, 19; 18.11-14" in a Bible, also where its verses have other numbers
 │   └── bible-fetch.ts               # fetchChapter() → bible-api.com KJV, AsyncStorage cache (rpb:bible:*)
 ├── assets/
-│   ├── bibles/                      # Five Bibles, about 2 MB each. SOURCES.md records where they are from and which books they lack
+│   ├── bibles/                      # Six Bibles, about 2 MB each. SOURCES.md records where they are from and which books they lack
 │   └── fonts/                       # EBGaramondCivil, for the stress marks of civil Church Slavonic
 ├── scripts/
 │   ├── build-bibles.mjs             # Makes assets/bibles from the original files and checks every verse
@@ -128,7 +128,7 @@ artifacts/red-prayer-book/
 - **Things on my mind** (`app/(tabs)/(you)/notes.tsx`, `app/notes/[id].tsx`): Private notes to bring to a priest. They are kept only on the device. `android.allowBackup` is off in `app.json`, so Android does not copy them to a Google account.
 - **Daily readings** (`app/readings.tsx`): The day's church date, feast, fast and readings from orthocal.info, for the New or Old Calendar. The text is from the chosen Bible. A few readings name only whole chapters, and those keep the calendar's English text.
 - **Bible Reader** (`app/(tabs)/(bible)`): Books of the chosen Bible → chapter sheet → reading. Hold a verse to highlight, copy or share it. Highlights and history belong to the Bible they were made in.
-- **Bible versions** (`lib/bible-versions.ts`): KJV comes from bible-api.com and is kept once opened. The other five are inside the app and need no connection: International Orthodox Version, Greek Orthodox Bible, the Church Slavonic Elizabeth Bible in traditional and in civil script, and the Romanian Orthodox Synodal Bible 1914. All five are in the public domain, have a Septuagint Old Testament and keep their own chapter and verse numbers. The chosen Bible is used for the reader, the daily readings and the quoted verses. To add one, record it in `assets/bibles/SOURCES.md`, add it to `scripts/build-bibles.mjs` and run that, then list it in `lib/bible-versions.ts` and `lib/bible-text.ts`, and give `lib/passages.ts` the verses it numbers in another way.
+- **Bible versions** (`lib/bible-versions.ts`): KJV comes from bible-api.com and is kept once opened. The other six are inside the app and need no connection: International Orthodox Version, LXX2012 (with the New Testament of the Majority Standard Bible), Greek Orthodox Bible, the Church Slavonic Elizabeth Bible in traditional and in civil script, and the Romanian Orthodox Synodal Bible 1914. All six are in the public domain, have a Septuagint Old Testament and keep their own chapter and verse numbers. The chosen Bible is used for the reader, the daily readings and the quoted verses. To add one, record it in `assets/bibles/SOURCES.md`, add it to `scripts/build-bibles.mjs` and run that, then list it in `lib/bible-versions.ts` and `lib/bible-text.ts`, and give `lib/passages.ts` the verses it numbers in another way.
 - **Scripture fonts**: EB Garamond draws English, Greek and Romanian. Ponomar is only for traditional Church Slavonic, and EBGaramondCivil only for civil Church Slavonic.
 - **History** (`lib/history.ts`): Verses, prayers and printed pages that stayed open for a moment, kept on the device, with filters and undo clear.
 - **Fasting Calendar** (`lib/fasting.ts`, `app/fasting.tsx`): Full Orthodox fasting year computed dynamically from Julian Pascha (algorithm covers any year). Covers all major fasting periods (Publican & Pharisee fast-free, Cheese Week, Great Lent, Holy Week, Bright Week, Pentecost Week, Apostles' Fast, Dormition Fast, Nativity Fast, Christmas Season), three annual one-day fasts (Theophany Eve, Beheading of St. John, Elevation of the Cross), and weekly Wednesday/Friday fasts. `getTodayFastStatus()` returns the current fast label, strictness, rules, and progress. Home screen widget (below Canonical Hours) shows the current fast with a progress bar and taps through to the full screen. The full `/fasting` screen shows: today's hero card with rules + progress bar, Pascha date with countdown, annual one-day fasts list, and all yearly fasting periods as expandable accordion cards with strictness bars and date ranges. Calendar tab also shows a fasting banner below the month grid.
