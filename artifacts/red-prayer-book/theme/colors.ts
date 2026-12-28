@@ -7,6 +7,7 @@ export type Palette = {
   onRubric: string;
   rule: string;
   rule2: string;
+  overlayEdge: string;
   scrim: string;
   highlight: string;
   byzantineCrimson: string;
@@ -42,6 +43,7 @@ const light: Palette = {
   onRubric: "#FBF5EA",
   rule: "#D8CAB2",
   rule2: "#C4B293",
+  overlayEdge: "#C4B293",
   scrim: "rgba(31,26,22,0.45)",
   highlight: "rgba(155,28,28,0.10)",
   byzantineCrimson: "#9B1C1C",
@@ -77,6 +79,7 @@ const night: Palette = {
   onRubric: "#1C1814",
   rule: "#4A3F34",
   rule2: "#5C4E40",
+  overlayEdge: "#857562",
   scrim: "rgba(0,0,0,0.78)",
   highlight: "rgba(224,138,126,0.18)",
   byzantineCrimson: "#E08A7E",

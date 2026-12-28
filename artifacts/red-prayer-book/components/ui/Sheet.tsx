@@ -127,7 +127,7 @@ function SheetPanel({ open, onClose, title, children, footer, scrollRef, setMoun
               backgroundColor: C.paper2,
               borderWidth: 1,
               borderBottomWidth: 0,
-              borderColor: C.rule2,
+              borderColor: C.overlayEdge,
               borderTopLeftRadius: rounded.sheet,
               borderTopRightRadius: rounded.sheet,
             },
@@ -227,7 +227,7 @@ export function Dialog({
               maxHeight: "100%",
               backgroundColor: C.paper2,
               borderWidth: 2,
-              borderColor: C.rule2,
+              borderColor: C.overlayEdge,
               borderRadius: rounded.dialog,
               overflow: "hidden",
             }}
