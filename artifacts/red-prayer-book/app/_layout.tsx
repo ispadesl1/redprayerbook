@@ -21,8 +21,10 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { usePalette } from "@/hooks/usePalette";
+import { useStackOptions } from "@/hooks/useStackOptions";
 import { initNotifications } from "@/lib/notifications";
 import { loadPrefs, usePrefs } from "@/lib/prefs";
+import { isRuleId } from "@/lib/rules";
 import { fonts } from "@/theme/typography";
 
 SplashScreen.preventAutoHideAsync();
@@ -35,6 +37,7 @@ const queryClient = new QueryClient({
 
 function RootLayoutNav() {
   const C = usePalette();
+  const stackOptions = useStackOptions();
   const onboardingDone = usePrefs((state) => state.onboardingDone);
   const pathname = usePathname();
   useEffect(() => {
@@ -46,17 +49,11 @@ function RootLayoutNav() {
     return <View style={{ flex: 1, backgroundColor: C.paper }} />;
   }
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: C.paper },
-      }}
-    >
+    <Stack screenOptions={stackOptions}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="onboarding/[step]" options={{ presentation: "modal", headerShown: false }} />
       <Stack.Screen name="prayers/[slug]" options={{ presentation: "modal", headerShown: false }} />
       <Stack.Screen name="saints/[id]" options={{ presentation: "modal", headerShown: false }} />
-      <Stack.Screen name="settings" options={{ presentation: "modal", headerShown: false }} />
       <Stack.Screen name="bookmarks" options={{ presentation: "modal", headerShown: false }} />
       <Stack.Screen name="book" options={{ headerShown: false }} />
     </Stack>
@@ -84,6 +81,17 @@ function SettingsUnread({ onRetry }: { onRetry: () => void }) {
       </Pressable>
     </View>
   );
+}
+
+/** Where a tapped reminder leads. An empty rule opens in the editor, since there is nothing to pray. */
+function reminderHref(data: Record<string, string> | undefined): string | null {
+  if (data?.screen === "rule" && isRuleId(data.rule)) {
+    const empty = usePrefs.getState().rules[data.rule].length === 0;
+    return `/${empty ? "rule" : "pray"}?rule=${data.rule}`;
+  }
+  // Reminders scheduled before rules could be edited still name a prayer.
+  if (data?.screen === "prayer" && data.slug) return `/prayers/${data.slug}`;
+  return null;
 }
 
 export default function RootLayout() {
@@ -131,13 +139,8 @@ export default function RootLayout() {
       const N = await import("expo-notifications");
       notifListenerRef.current = N.addNotificationResponseReceivedListener((response) => {
         const data = response.notification.request.content.data as Record<string, string> | undefined;
-        const slug = data?.slug;
-        const screen = data?.screen;
-        if (slug && screen === "prayer") {
-          setTimeout(() => {
-            router.push(`/prayers/${slug}` as never);
-          }, 300);
-        }
+        const href = reminderHref(data);
+        if (href) setTimeout(() => router.push(href as never), 300);
       });
     } catch {
       // Notifications are unavailable on this platform.
