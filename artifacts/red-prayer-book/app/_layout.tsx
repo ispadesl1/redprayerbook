@@ -13,7 +13,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, router, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -21,10 +21,10 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { usePalette } from "@/hooks/usePalette";
+import { useReminderTaps } from "@/hooks/useReminderTaps";
 import { useStackOptions } from "@/hooks/useStackOptions";
 import { initNotifications } from "@/lib/notifications";
 import { loadPrefs, usePrefs } from "@/lib/prefs";
-import { isRuleId } from "@/lib/rules";
 import { fonts } from "@/theme/typography";
 
 SplashScreen.preventAutoHideAsync();
@@ -83,17 +83,6 @@ function SettingsUnread({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-/** Where a tapped reminder leads. An empty rule opens in the editor, since there is nothing to pray. */
-function reminderHref(data: Record<string, string> | undefined): string | null {
-  if (data?.screen === "rule" && isRuleId(data.rule)) {
-    const empty = usePrefs.getState().rules[data.rule].length === 0;
-    return `/${empty ? "rule" : "pray"}?rule=${data.rule}`;
-  }
-  // Reminders scheduled before rules could be edited still name a prayer.
-  if (data?.screen === "prayer" && data.slug) return `/prayers/${data.slug}`;
-  return null;
-}
-
 export default function RootLayout() {
   const C = usePalette();
   const appearance = usePrefs((state) => state.appearance);
@@ -109,23 +98,19 @@ export default function RootLayout() {
     EBGaramond_700Bold_Italic,
   });
 
-  const notifListenerRef = useRef<{ remove: () => void } | null>(null);
+  const fontsSettled = fontsLoaded || fontError !== null;
 
   useEffect(() => {
     loadPrefs();
   }, []);
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync();
-      initNotifications();
-      setupNotificationListener();
-    }
-    return () => {
-      notifListenerRef.current?.remove();
-      notifListenerRef.current = null;
-    };
-  }, [fontsLoaded, fontError]);
+    if (!fontsSettled) return;
+    SplashScreen.hideAsync();
+    initNotifications();
+  }, [fontsSettled]);
+
+  useReminderTaps(fontsSettled && prefsRead === "ready");
 
   useEffect(() => {
     if (Platform.OS === "web" && typeof document !== "undefined") {
@@ -133,21 +118,7 @@ export default function RootLayout() {
     }
   }, [C.paper]);
 
-  const setupNotificationListener = async () => {
-    if (Platform.OS === "web") return;
-    try {
-      const N = await import("expo-notifications");
-      notifListenerRef.current = N.addNotificationResponseReceivedListener((response) => {
-        const data = response.notification.request.content.data as Record<string, string> | undefined;
-        const href = reminderHref(data);
-        if (href) setTimeout(() => router.push(href as never), 300);
-      });
-    } catch {
-      // Notifications are unavailable on this platform.
-    }
-  };
-
-  if (!fontsLoaded && !fontError) return null;
+  if (!fontsSettled) return null;
   if (prefsRead === "failed") {
     return (
       <SafeAreaProvider>
