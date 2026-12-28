@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { Platform, Text, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Platform, Text, View, type ViewStyle } from "react-native";
 import { Gesture, GestureDetector, type NativeGesture } from "react-native-gesture-handler";
 import Animated, {
   measure,
@@ -13,6 +13,7 @@ import Animated, {
   withSpring,
   withTiming,
   type AnimatedRef,
+  type AnimatedStyle,
   type SharedValue,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
@@ -32,6 +33,11 @@ import { face } from "@/theme/typography";
 const SETTLE = { duration: 200, dampingRatio: 1 };
 const EDGE = 56;
 const EDGE_SPEED = 620;
+
+/** Between a row's grip and its number. */
+const NUMBER_GAP = 6;
+/** Move up and Move down end this much further in than Remove. */
+const STEPS_INSET = 2;
 
 /** The row under the finger. It belongs to one `run` of the list, so a new order makes it stale. */
 type Drag = {
@@ -81,6 +87,34 @@ function tick() {
 
 function fullName(prayer: Prayer): string {
   return prayer.subtitle ? `${prayer.title}, ${prayer.subtitle}` : prayer.title;
+}
+
+type ModeFade = {
+  /** The controls of the other mode are still on their way out. */
+  active: boolean;
+  reading: AnimatedStyle<ViewStyle>;
+  moving: AnimatedStyle<ViewStyle>;
+};
+
+/** Fades the row controls of one mode into those of the other. With reduced motion they change at once. */
+function useModeFade(reordering: boolean): ModeFade {
+  const reduced = useReducedMotion();
+  const [was, setWas] = useState(reordering);
+  const [fading, setFading] = useState(false);
+  if (was !== reordering) {
+    setWas(reordering);
+    setFading(!reduced);
+  }
+  const mode = useSharedValue(reordering ? 1 : 0);
+  useEffect(() => {
+    if (!fading) return;
+    mode.value = withTiming(reordering ? 1 : 0, { duration: motion.fade, easing: EASE_OUT }, (finished) => {
+      if (finished) runOnJS(setFading)(false);
+    });
+  }, [fading, mode, reordering]);
+  const reading = useAnimatedStyle(() => ({ opacity: reduced ? 1 : 1 - mode.value }), [reduced]);
+  const moving = useAnimatedStyle(() => ({ opacity: reduced ? 1 : mode.value }), [reduced]);
+  return { active: fading, reading, moving };
 }
 
 type Placed = {
@@ -187,9 +221,10 @@ export function RuleList({
     tick();
   };
 
+  const fade = useModeFade(reordering);
   const prayers = rulePrayers(placed.ids);
   return (
-    <Card style={{ overflow: "hidden", paddingVertical: 1, paddingLeft: 1, paddingRight: reordering ? 7 : 5 }}>
+    <Card style={{ overflow: "hidden", paddingVertical: 1, paddingLeft: 1, paddingRight: reordering ? 5 + STEPS_INSET : 5 }}>
       <Animated.View ref={listRef} collapsable={false}>
         {prayers.map((prayer, index) => (
           <RuleRow
@@ -201,6 +236,7 @@ export function RuleList({
             outer={placed.outer[prayer.slug] ?? 0}
             raised={raised === prayer.slug}
             reordering={reordering}
+            fade={fade}
             shared={{ drag, shift, travel, finger, scroll, sizes }}
             scrollGesture={scrollGesture}
             onSize={(height) => {
@@ -227,6 +263,29 @@ type Shared = {
   sizes: SharedValue<Record<string, number>>;
 };
 
+/** Row controls of one mode. On their way out they lie over the row, in the place they had. */
+function RowControls({
+  fade,
+  leaving,
+  at,
+  children,
+}: {
+  fade: AnimatedStyle<ViewStyle>;
+  leaving: boolean;
+  at: { left: number } | { right: number };
+  children: ReactNode;
+}) {
+  return (
+    <Animated.View
+      pointerEvents={leaving ? "none" : "auto"}
+      aria-hidden={leaving || undefined}
+      style={[leaving ? { position: "absolute", zIndex: 1, top: 0, bottom: 0, justifyContent: "center", ...at } : null, fade]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 function RuleRow({
   prayer,
   index,
@@ -235,6 +294,7 @@ function RuleRow({
   outer,
   raised,
   reordering,
+  fade,
   shared,
   scrollGesture,
   onSize,
@@ -250,6 +310,7 @@ function RuleRow({
   outer: number;
   raised: boolean;
   reordering: boolean;
+  fade: ModeFade;
   shared: Shared;
   scrollGesture: NativeGesture;
   onSize: (height: number) => void;
@@ -326,7 +387,7 @@ function RuleRow({
             minHeight: 53,
             flexDirection: "row",
             alignItems: "center",
-            gap: reordering ? 4 : 6,
+            gap: reordering ? 4 : NUMBER_GAP,
             paddingVertical: reordering ? 4 : 1,
             backgroundColor: C.paper2,
           },
@@ -371,47 +432,54 @@ function RuleRow({
             <Icon name="grip" color={C.ink2} stroke={2.6} />
           </View>
         </GestureDetector>
-        {reordering ? null : (
-          <View
-            style={{
-              minWidth: 28,
-              minHeight: 28,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: rounded.capsule,
-              borderWidth: 1,
-              borderColor: C.rule2,
-              backgroundColor: C.paper,
-            }}
-          >
-            <Text maxFontSizeMultiplier={1.5} style={face("semibold", 14, C.rubric)}>
-              {index + 1}
-            </Text>
-          </View>
-        )}
+        {!reordering || fade.active ? (
+          <RowControls fade={fade.reading} leaving={reordering} at={{ left: hitTarget + NUMBER_GAP }}>
+            <View
+              style={{
+                minWidth: 28,
+                minHeight: 28,
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: rounded.capsule,
+                borderWidth: 1,
+                borderColor: C.rule2,
+                backgroundColor: C.paper,
+              }}
+            >
+              <Text maxFontSizeMultiplier={1.5} style={face("semibold", 14, C.rubric)}>
+                {index + 1}
+              </Text>
+            </View>
+          </RowControls>
+        ) : null}
         <View style={{ flex: 1, gap: 1, paddingVertical: reordering ? 6 : 8 }}>
           <Text style={face("medium", 16, C.ink, 1.15)}>{prayer.title}</Text>
           <Text style={face("italic", 13, C.ink2)}>{prayerLine(prayer)}</Text>
         </View>
-        {reordering ? (
-          <View style={{ flexDirection: "row", gap: 6 }}>
-            {steps.map((step) => (
-              <CircleButton
-                key={step.name}
-                icon={step.name}
-                label={`${step.label}: ${name}`}
-                onPress={() => onMove(index, step.to)}
-                disabled={!step.possible}
-                bordered
-                fill={C.paper}
-                iconColor={C.rubric}
-                stroke={1.9}
-              />
-            ))}
-          </View>
-        ) : (
-          <CircleButton icon="minus" label={`Remove ${name}`} onPress={onRemove} iconSize={16} stroke={1.8} />
-        )}
+        {!reordering || fade.active ? (
+          <RowControls fade={fade.reading} leaving={reordering} at={{ right: -STEPS_INSET }}>
+            <CircleButton icon="minus" label={`Remove ${name}`} onPress={onRemove} iconSize={16} stroke={1.8} />
+          </RowControls>
+        ) : null}
+        {reordering || fade.active ? (
+          <RowControls fade={fade.moving} leaving={!reordering} at={{ right: STEPS_INSET }}>
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              {steps.map((step) => (
+                <CircleButton
+                  key={step.name}
+                  icon={step.name}
+                  label={`${step.label}: ${name}`}
+                  onPress={() => onMove(index, step.to)}
+                  disabled={!step.possible}
+                  bordered
+                  fill={C.paper}
+                  iconColor={C.rubric}
+                  stroke={1.9}
+                />
+              ))}
+            </View>
+          </RowControls>
+        ) : null}
       </Animated.View>
     </View>
   );
