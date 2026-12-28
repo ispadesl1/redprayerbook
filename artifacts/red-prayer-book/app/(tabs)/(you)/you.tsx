@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useLiturgicalDay } from "@/hooks/useCalendarData";
 import { useToday } from "@/hooks/useToday";
+import { NameSheet } from "@/components/settings/NameSheet";
 import { BadgeItem } from "@/components/ui/BadgeItem";
 import { EaseModal, ManuscriptScroll, Ornament, SmallCaps, TocRow } from "@/components/ui/manuscript";
 import { usePalette } from "@/hooks/usePalette";
@@ -45,6 +46,7 @@ export default function You() {
   const [badges, setBadges] = useState<Record<string, number>>({});
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [badgeId, setBadgeId] = useState<string | null>(null);
+  const [naming, setNaming] = useState(false);
   const selected = BADGE_DEFS.find((item) => item.id === badgeId);
   const name = displayName.trim() || "You";
 
@@ -72,8 +74,8 @@ export default function You() {
         </View>
         <Text style={{ fontFamily: fonts.medium, fontSize: 34, color: C.ink }}>{name}</Text>
         {!displayName.trim() ? (
-          <Pressable accessibilityRole="link" onPress={() => router.push("/settings" as never)} accessibilityLabel="Add your name" style={{ minHeight: 44, justifyContent: "center" }}>
-            <Text style={{ fontFamily: fonts.italic, fontSize: 16, color: C.ink2 }}>Add your name in Settings</Text>
+          <Pressable accessibilityRole="button" onPress={() => setNaming(true)} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
+            <Text style={{ fontFamily: fonts.italic, fontSize: 16, color: C.ink2 }}>Add your name</Text>
           </Pressable>
         ) : null}
         <Ornament />
@@ -113,6 +115,7 @@ export default function You() {
         )}
       </ManuscriptScroll>
 
+      <NameSheet open={naming} onClose={() => setNaming(false)} />
       <EaseModal visible={!!selected} onClose={() => setBadgeId(null)}>
         {selected ? (
           <View style={{ backgroundColor: C.paper, padding: 24 }}>

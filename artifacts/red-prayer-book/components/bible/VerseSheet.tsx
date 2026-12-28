@@ -10,7 +10,7 @@ import { face } from "@/theme/typography";
 
 const canShare = Platform.OS !== "web" || (typeof navigator !== "undefined" && "share" in navigator);
 
-/** What can be done with one verse. `verse` keeps its last value while the sheet leaves. */
+/** What can be done with one verse. The caller keeps its text while the sheet leaves. */
 export function VerseSheet({
   open,
   reference,

@@ -76,30 +76,49 @@ export function ScreenScroll({
   );
 }
 
-export function TopBar({ back, onBack, children }: { back: string; onBack: () => void; children?: ReactNode }) {
+export function TopBar({
+  back,
+  onBack,
+  title,
+  children,
+}: {
+  back: string;
+  onBack: () => void;
+  /** Centered between the two sides, for a page without a large title. */
+  title?: string;
+  children?: ReactNode;
+}) {
   const C = usePalette();
+  const side = title ? { flex: 1 } : { flexShrink: 1 };
   return (
     <View style={{ minHeight: hitTarget, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-      <PressableScale
-        onPress={onBack}
-        accessibilityLabel={`Back to ${back}`}
-        style={{
-          minHeight: hitTarget,
-          flexShrink: 1,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 4,
-          paddingLeft: 4,
-          paddingRight: 12,
-          borderRadius: rounded.capsule,
-        }}
-      >
-        <Icon name="back" color={C.rubric} stroke={1.8} />
-        <Text numberOfLines={1} style={[face("medium", 17, C.rubric), { flexShrink: 1 }]}>
-          {back}
+      <View style={[side, { alignItems: "flex-start" }]}>
+        <PressableScale
+          onPress={onBack}
+          accessibilityLabel={`Back to ${back}`}
+          style={{
+            minHeight: hitTarget,
+            maxWidth: "100%",
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 4,
+            paddingLeft: 4,
+            paddingRight: 12,
+            borderRadius: rounded.capsule,
+          }}
+        >
+          <Icon name="back" color={C.rubric} stroke={1.8} />
+          <Text numberOfLines={1} style={[face("medium", 17, C.rubric), { flexShrink: 1 }]}>
+            {back}
+          </Text>
+        </PressableScale>
+      </View>
+      {title ? (
+        <Text accessibilityRole="header" style={[face("medium", 22, C.ink), { textAlign: "center" }]}>
+          {title}
         </Text>
-      </PressableScale>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>{children}</View>
+      ) : null}
+      <View style={[title ? side : null, { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8 }]}>{children}</View>
     </View>
   );
 }

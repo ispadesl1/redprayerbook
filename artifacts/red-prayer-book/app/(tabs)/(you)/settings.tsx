@@ -1,354 +1,239 @@
-import { useCallback, useEffect, useState } from "react";
-import { Platform, Pressable, Text, TextInput, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
+import { useEffect, useState } from "react";
+import { Text, View } from "react-native";
+import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { router } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EaseModal, ManuscriptScroll, SmallCaps, StackBar, focusRing, onSpaceKey } from "@/components/ui/manuscript";
+import { VersionSheet, useBibleVersion } from "@/components/bible/VersionSheet";
+import { CalendarSheet, PlaceholderSheet, RemindersSheet } from "@/components/settings/SettingsSheets";
+import { NameSheet } from "@/components/settings/NameSheet";
+import { CapsuleButton, Pill, Switch } from "@/components/ui/capsule";
+import { Card, Eyebrow, SavedNote } from "@/components/ui/cards";
+import { Icon } from "@/components/ui/Icon";
+import { IconRow, RowCard } from "@/components/ui/IconRow";
+import { PressableScale } from "@/components/ui/PressableScale";
+import { Dialog } from "@/components/ui/Sheet";
+import { TextSizeSheet } from "@/components/ui/TextSizeSheet";
+import { ScreenScroll, TopBar, VellumScreen, useDockInset } from "@/components/ui/VellumScreen";
 import { usePalette } from "@/hooks/usePalette";
-import { CALENDAR_CREDIT } from "@/lib/calendar";
-import {
-  getNotifSettings,
-  requestPermissions,
-  saveNotifSettings,
-  type NotifSettings,
-} from "@/lib/notifications";
-import { usePrefs } from "@/lib/prefs";
-import { EASE_OUT } from "@/theme/motion";
-import { fonts } from "@/theme/typography";
+import { useAccountPreview, type SignInMethod } from "@/lib/account";
+import { announce } from "@/lib/announce";
+import { goBackOr } from "@/lib/navigation";
+import { fmt12 } from "@/lib/notifications";
+import { READ_STEP_MIN, usePrefs } from "@/lib/prefs";
+import { getPrayerBySlug } from "@/lib/prayers";
+import { CALENDAR_NAMES } from "@/lib/readings";
+import { reminderTime, useReminders } from "@/lib/reminders";
+import { RULE_IDS } from "@/lib/rules";
+import { rounded } from "@/theme/spacing";
+import { face } from "@/theme/typography";
 
-type ReminderKey = "morning" | "midday" | "evening";
+const PAGES = {
+  account: { title: "Account", placeholder: "[Account details will be shown here.]" },
+  donation: {
+    title: "Donation support",
+    body: "Help keep this prayer book open to all.",
+    placeholder: "[Ways to give will be shown here. No payment can be made in the app yet.]",
+  },
+  privacy: {
+    title: "Privacy",
+    body: "Your private notes and your history are kept on this device.",
+    placeholder: "[The privacy policy will be shown here.]",
+  },
+  terms: { title: "Terms of use", placeholder: "[The terms of use will be shown here.]" },
+} as const;
 
-const REMINDERS: { key: ReminderKey; label: string; detail: string }[] = [
-  { key: "morning", label: "Morning prayers", detail: "Opens the Trisagion" },
-  { key: "midday", label: "Midday prayer", detail: "Opens the midday prayer" },
-  { key: "evening", label: "Evening prayers", detail: "Opens evening prayers" },
-];
+type Page = keyof typeof PAGES;
+type Open = Page | "reminders" | "calendar" | "version" | "size" | "name" | "delete";
 
-function Toggle({
-  value,
-  onChange,
-  label,
-}: {
-  value: boolean;
-  onChange: (value: boolean) => void;
-  label: string;
-}) {
+export default function SettingsScreen() {
+  const bottom = useDockInset();
+  const method = useAccountPreview((state) => state.method);
+  const [open, setOpen] = useState<Open | null>(null);
+  const [page, setPage] = useState<Page>("account");
+  const [left, setLeft] = useState<string | null>(null);
+  const scroll = useAnimatedRef<Animated.ScrollView>();
+  const C = usePalette();
+
+  const close = () => setOpen(null);
+  const back = () => goBackOr("/you");
+  const read = (next: Page) => {
+    setPage(next);
+    setOpen(next);
+  };
+  const signIn = (next: SignInMethod) => {
+    setLeft(null);
+    useAccountPreview.setState({ method: next });
+    announce("Showing the signed-in preview");
+  };
+  const leave = (message: string) => {
+    close();
+    setLeft(message);
+    useAccountPreview.setState({ method: null });
+    scroll.current?.scrollTo({ y: 0, animated: false });
+    announce(message);
+  };
+
+  const prayer = (
+    <View key="prayer" style={{ gap: 8 }}>
+      <Eyebrow>Prayer and reading</Eyebrow>
+      <PrayerAndReading onOpen={setOpen} />
+    </View>
+  );
+  const support = (
+    <View key="support" style={{ gap: 8 }}>
+      <Eyebrow>Support</Eyebrow>
+      <RowCard>
+        <IconRow
+          icon="heart"
+          title="Donation support"
+          detail={method ? "[Donation status]" : "Help keep this prayer book open to all"}
+          onPress={() => read("donation")}
+        />
+        <IconRow icon="shield" title="Privacy" onPress={() => read("privacy")} />
+        <IconRow icon="document" title="Terms of use" onPress={() => read("terms")} />
+      </RowCard>
+    </View>
+  );
+
+  return (
+    <VellumScreen bottom={bottom} gap={8}>
+      <TopBar back="You" onBack={back} title="Settings">
+        <Pill label="Done" tone="tinted" onPress={back} />
+      </TopBar>
+      <SavedNote>Changes save as you make them.</SavedNote>
+      <ScreenScroll ref={scroll} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+        <Eyebrow>Account</Eyebrow>
+        {method ? <AccountCard method={method} onPress={() => read("account")} /> : <SignInCard onSignIn={signIn} left={left} />}
+        {method ? [prayer, support] : [support, prayer]}
+        {method ? (
+          <RowCard>
+            <IconRow icon="signOut" title="Sign out" leaves onPress={() => leave("You are signed out of the preview.")} />
+            <IconRow icon="trash" title="Delete account" leaves onPress={() => setOpen("delete")} />
+          </RowCard>
+        ) : null}
+        <Text style={[face("italic", 13, C.ink2, 1.4), { textAlign: "center", paddingTop: 2 }]}>
+          Your notes and history stay on this device.{"\n"}Version 1.0.0. Sacred words, set like the printed book.
+        </Text>
+      </ScreenScroll>
+
+      <PlaceholderSheet open={open !== null && open in PAGES} onClose={close} {...PAGES[page]} />
+      <RemindersSheet open={open === "reminders"} onClose={close} />
+      <CalendarSheet open={open === "calendar"} onClose={close} />
+      <VersionSheet open={open === "version"} onClose={close} />
+      <TextSizeSheet open={open === "size"} onClose={close} sample={getPrayerBySlug("morning-trisagion")?.text ?? ""} />
+      <NameSheet open={open === "name"} onClose={close} />
+      <Dialog
+        open={open === "delete"}
+        onClose={close}
+        icon="trash"
+        title="Delete this account?"
+        body="This removes your account. [What is deleted will be confirmed before launch.]"
+        note="The prayer book stays on this device, and so do your private notes and history."
+        confirm="Delete account"
+        onConfirm={() => leave("The preview account was removed.")}
+        cancel="Keep my account"
+      />
+    </VellumScreen>
+  );
+}
+
+function SignInCard({ onSignIn, left }: { onSignIn: (method: SignInMethod) => void; left: string | null }) {
   const C = usePalette();
   return (
-    <Pressable
-      accessibilityRole="switch"
-      accessibilityLabel={label}
-      accessibilityState={{ checked: value }}
-      aria-checked={value}
-      onPress={() => onChange(!value)}
-      {...({ onKeyDown: onSpaceKey(() => onChange(!value)) } as object)}
-      style={(state) => {
-        const focused = "focused" in state && Boolean((state as { focused?: boolean }).focused);
-        return {
-          minWidth: 44,
-          minHeight: 44,
-          justifyContent: "center" as const,
-          alignItems: "center" as const,
-          paddingHorizontal: 8,
-          ...focusRing(C.rubric, focused),
-        };
-      }}
-    >
-      <Text
+    <Card style={{ gap: 6, paddingVertical: 11, paddingHorizontal: 13 }}>
+      <Text accessibilityRole="header" style={face("semibold", 19, C.ink)}>
+        Sign in is optional
+      </Text>
+      <Text style={face("italic", 14, C.ink2)}>The prayer book, the calendar and Scripture stay open to you without an account.</Text>
+      <CapsuleButton label="Continue with Apple" tone="quiet" height={44} size={16} onPress={() => onSignIn("Apple")} />
+      <CapsuleButton label="Continue with Google" tone="quiet" height={44} size={16} onPress={() => onSignIn("Google")} />
+      <CapsuleButton label="Continue with email" icon="mail" tone="quiet" height={44} size={16} onPress={() => onSignIn("email")} />
+      <Text style={[face("italic", 13, C.ink2), { textAlign: "center" }]}>
+        {left ? `${left} ` : ""}Sign-in is not connected yet. Each button shows a preview.
+      </Text>
+    </Card>
+  );
+}
+
+function AccountCard({ method, onPress }: { method: SignInMethod; onPress: () => void }) {
+  const C = usePalette();
+  return (
+    <>
+      <PressableScale
+        onPress={onPress}
+        accessibilityLabel={`Account name, email, via ${method}. Placeholders.`}
         style={{
-          fontFamily: fonts.medium,
-          fontSize: 16,
-          color: value ? C.rubric : C.ink2,
-          borderBottomWidth: value ? 1 : 0,
-          borderBottomColor: C.rubric,
-          fontVariant: ["small-caps"],
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 12,
+          paddingVertical: 11,
+          paddingLeft: 11,
+          paddingRight: 13,
+          borderRadius: rounded.card,
+          borderWidth: 1,
+          borderColor: C.rule,
+          backgroundColor: C.paper2,
         }}
       >
-        {value ? "On" : "Off"}
+        <View style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: C.rule2, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" }}>
+          <Icon name="person" size={22} color={C.rubric} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text numberOfLines={1} style={face("semibold", 18, C.ink, 1.2)}>
+            [Account name]
+          </Text>
+          <Text numberOfLines={1} style={face("italic", 13, C.ink2, 1.2)}>
+            [Email] · via {method}
+          </Text>
+        </View>
+        <Icon name="chevronRight" size={16} color={C.ink2} />
+      </PressableScale>
+      <Text style={[face("italic", 13, C.ink2), { textAlign: "center" }]}>
+        This is a preview. Sign-in is not connected yet, and nothing was sent.
       </Text>
-    </Pressable>
+    </>
   );
 }
 
-function fmt12(hour: number, minute: number): string {
-  const ampm = hour < 12 ? "AM" : "PM";
-  const h = hour % 12 === 0 ? 12 : hour % 12;
-  return `${h}:${String(minute).padStart(2, "0")} ${ampm}`;
-}
-
-export default function Settings() {
-  const C = usePalette();
-  const insets = useSafeAreaInsets();
-  const appearance = usePrefs((state) => state.appearance);
+function PrayerAndReading({ onOpen }: { onOpen: (sheet: Open) => void }) {
+  const night = usePrefs((state) => state.appearance === "night");
   const setAppearance = usePrefs((state) => state.setAppearance);
-  const calendarStyle = usePrefs((state) => state.calendarStyle);
-  const setCalendarStyle = usePrefs((state) => state.setCalendarStyle);
+  const calendar = usePrefs((state) => state.calendarStyle);
   const readStep = usePrefs((state) => state.readStep);
-  const setReadStep = usePrefs((state) => state.setReadStep);
-  const displayName = usePrefs((state) => state.displayName);
-  const setDisplayName = usePrefs((state) => state.setDisplayName);
-  const [nameDraft, setNameDraft] = useState(displayName);
-  const [nameFocused, setNameFocused] = useState(false);
-  const [savedAt, setSavedAt] = useState(0);
-  const savedOpacity = useSharedValue(0);
-  const savedStyle = useAnimatedStyle(() => ({ opacity: savedOpacity.value }));
-  const [settings, setSettings] = useState<NotifSettings | null>(null);
-  const [picker, setPicker] = useState<ReminderKey | null>(null);
-  const [hour, setHour] = useState(7);
-  const [minute, setMinute] = useState(0);
-
+  const name = usePrefs((state) => state.displayName);
+  const version = useBibleVersion();
+  const { settings, load } = useReminders();
   useEffect(() => {
-    getNotifSettings().then(setSettings);
-  }, []);
+    void load();
+  }, [load]);
 
-  useEffect(() => {
-    setNameDraft(displayName);
-  }, [displayName]);
-
-  useEffect(() => {
-    if (!savedAt) return;
-    const timer = setTimeout(() => setSavedAt(0), 2300);
-    return () => clearTimeout(timer);
-  }, [savedAt]);
-
-  const saveName = () => {
-    setDisplayName(nameDraft);
-    setSavedAt(Date.now());
-    savedOpacity.value = withSequence(
-      withTiming(1, { duration: 150, easing: EASE_OUT }),
-      withDelay(2000, withTiming(0, { duration: 150, easing: EASE_OUT })),
-    );
-  };
-
-  const toggle = useCallback(
-    async (kind: ReminderKey, value: boolean) => {
-      if (!settings) return;
-      if (value) {
-        const granted = await requestPermissions();
-        if (!granted && value) return;
-      }
-      const next = { ...settings, [kind]: value };
-      setSettings(next);
-      await saveNotifSettings(next);
-    },
-    [settings],
-  );
-
-  const openPicker = (kind: ReminderKey) => {
-    if (!settings) return;
-    setHour(settings[`${kind}Hour`] as number);
-    setMinute(settings[`${kind}Minute`] as number);
-    setPicker(kind);
-  };
-
-  const confirmTime = async () => {
-    if (!settings || !picker) return;
-    const next = { ...settings, [`${picker}Hour`]: hour, [`${picker}Minute`]: minute };
-    setSettings(next);
-    await saveNotifSettings(next);
-    setPicker(null);
-  };
-
-  if (!settings) {
-    return <View style={{ flex: 1, backgroundColor: C.paper }} />;
-  }
+  const times = settings
+    ? RULE_IDS.filter((rule) => settings[rule]).map((rule) => {
+        const { hour, minute } = reminderTime(settings, rule);
+        return fmt12(hour, minute);
+      })
+    : [];
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.paper }}>
-      <StackBar title="Settings" onBack={() => router.back()} />
-      <ManuscriptScroll>
-        <SmallCaps>Your name</SmallCaps>
-        <Text style={{ fontFamily: fonts.italic, fontSize: 15, lineHeight: 22, color: C.ink2, marginTop: 4 }}>
-          Shown on the You page. Leave it blank and the page says You.
-        </Text>
-        <TextInput
-          accessibilityLabel="Your name"
-          value={nameDraft}
-          onChangeText={setNameDraft}
-          onFocus={() => setNameFocused(true)}
-          onBlur={() => setNameFocused(false)}
-          onSubmitEditing={saveName}
-          returnKeyType="done"
-          placeholder="Your name"
-          placeholderTextColor={C.ink2}
-          maxLength={60}
-          style={{
-            marginTop: 8,
-            minHeight: 48,
-            color: C.ink,
-            fontFamily: fonts.regular,
-            fontSize: 20,
-            borderBottomWidth: nameFocused ? 2 : 1,
-            borderBottomColor: nameFocused ? C.rubric : C.ink2,
-            ...(Platform.OS === "web" ? ({ outline: "none" } as object) : null),
-          }}
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Save name"
-          onPress={saveName}
-          style={(state) => ({
-            minHeight: 44,
-            justifyContent: "center",
-            alignSelf: "flex-start",
-            ...focusRing(C.rubric, "focused" in state && Boolean((state as { focused?: boolean }).focused)),
-          })}
-        >
-          <Text style={{ color: C.rubric, fontFamily: fonts.semibold, fontSize: 18 }}>Save name</Text>
-        </Pressable>
-        <View style={{ minHeight: 25, marginTop: 4, justifyContent: "center" }}>
-          {savedAt ? (
-            <Animated.Text
-              accessibilityLiveRegion="polite"
-              accessibilityRole="text"
-              {...({ role: "status" } as object)}
-              style={[{ fontFamily: fonts.italic, fontSize: 16, lineHeight: 22, color: C.ink2 }, savedStyle]}
-            >
-              Saved
-            </Animated.Text>
-          ) : null}
-        </View>
-
-        <View style={{ marginTop: 28 }}>
-        <SmallCaps>Appearance</SmallCaps>
-        <View style={{ flexDirection: "row", alignItems: "center", minHeight: 56, borderBottomWidth: 1, borderBottomColor: C.rule }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 18, color: C.ink }}>Night vellum</Text>
-            <Text style={{ fontFamily: fonts.italic, fontSize: 15, color: C.ink2 }}>A dark sepia for Vespers and the night hours</Text>
-          </View>
-          <Toggle
-            value={appearance === "night"}
-            onChange={(value) => setAppearance(value ? "night" : "light")}
-            label="Night vellum"
-          />
-        </View>
-        </View>
-
-        <View style={{ marginTop: 28 }}>
-          <SmallCaps>Prayer reminders</SmallCaps>
-          <Text style={{ fontFamily: fonts.italic, fontSize: 15, color: C.ink2, marginTop: 4, marginBottom: 8 }}>
-            A reminder opens the prayer. Permission is asked only when a reminder is turned on.
-          </Text>
-          {REMINDERS.map((item) => {
-            const enabled = settings[item.key];
-            const h = settings[`${item.key}Hour`] as number;
-            const m = settings[`${item.key}Minute`] as number;
-            return (
-              <View key={item.key} style={{ borderBottomWidth: 1, borderBottomColor: C.rule, paddingVertical: 10 }}>
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: fonts.regular, fontSize: 18, color: C.ink }}>{item.label}</Text>
-                    <Text style={{ fontFamily: fonts.italic, fontSize: 15, color: C.ink2 }}>{item.detail}</Text>
-                  </View>
-                  <Toggle value={enabled} onChange={(value) => toggle(item.key, value)} label={item.label} />
-                </View>
-                {enabled ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Change ${item.label} time, ${fmt12(h, m)}`}
-                    onPress={() => openPicker(item.key)}
-                    style={{ minHeight: 44, justifyContent: "center" }}
-                  >
-                    <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 17 }}>{fmt12(h, m)} · change time</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
-
-        <View style={{ marginTop: 28 }}>
-          <SmallCaps>Calendar</SmallCaps>
-          <View accessibilityRole="radiogroup" style={{ flexDirection: "row", gap: 18, marginTop: 8 }}>
-            {(["new", "old"] as const).map((item) => {
-              const on = calendarStyle === item;
-              return (
-                <Pressable
-                  key={item}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on, checked: on }}
-                  aria-checked={on}
-                  onPress={() => setCalendarStyle(item)}
-                  style={{ minHeight: 44, justifyContent: "center" }}
-                >
-                  <Text
-                    style={{
-                      fontFamily: fonts.medium,
-                      fontSize: 18,
-                      color: on ? C.rubric : C.ink2,
-                      borderBottomWidth: on ? 1 : 0,
-                      borderBottomColor: C.rubric,
-                      fontVariant: ["small-caps"],
-                    }}
-                  >
-                    {item === "new" ? "New Calendar" : "Old Calendar"}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <Text style={{ fontFamily: fonts.italic, fontSize: 15, lineHeight: 22, color: C.ink2, marginTop: 8 }}>
-            {CALENDAR_CREDIT}
-          </Text>
-        </View>
-
-        <View style={{ marginTop: 28 }}>
-          <SmallCaps>Reading</SmallCaps>
-          <View style={{ borderBottomWidth: 1, borderBottomColor: C.rule, paddingVertical: 12 }}>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 18, color: C.ink }}>Bible translation</Text>
-            <Text style={{ fontFamily: fonts.italic, fontSize: 15, color: C.ink2, marginTop: 2 }}>
-              King James Version (KJV), from bible-api.com
-            </Text>
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: C.rule, paddingVertical: 8 }}>
-            <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 18, color: C.ink }}>Prayer text size</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Decrease prayer text size" onPress={() => setReadStep(readStep - 1)} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 16, lineHeight: 20 }}>A−</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Increase prayer text size" onPress={() => setReadStep(readStep + 1)} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 22, lineHeight: 26 }}>A+</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={{ marginTop: 28 }}>
-          <SmallCaps>About</SmallCaps>
-          <Text style={{ fontFamily: fonts.regular, fontSize: 18, color: C.ink, marginTop: 8 }}>Version 1.0.0</Text>
-          <Text style={{ fontFamily: fonts.italic, fontSize: 16, lineHeight: 24, color: C.ink2, marginTop: 12 }}>
-            <Text style={{ fontFamily: fonts.regular }}>✠</Text> Sacred words, set like the printed book.
-          </Text>
-        </View>
-      </ManuscriptScroll>
-
-      <EaseModal visible={!!picker} onClose={() => setPicker(null)}>
-        <View style={{ backgroundColor: C.paper, padding: 24, paddingBottom: insets.bottom + 24 }}>
-          <Text style={{ fontFamily: fonts.medium, fontSize: 22, color: C.ink, textAlign: "center" }}>
-            {fmt12(hour, minute)}
-          </Text>
-          <View style={{ flexDirection: "row", justifyContent: "center", gap: 24, marginVertical: 16 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Earlier hour" onPress={() => setHour((value) => (value + 23) % 24)} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 18 }}>Hour −</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Later hour" onPress={() => setHour((value) => (value + 1) % 24)} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 18 }}>Hour +</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Earlier minutes" onPress={() => setMinute((value) => (value + 45) % 60)} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 18 }}>Min −</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Later minutes" onPress={() => setMinute((value) => (value + 15) % 60)} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 18 }}>Min +</Text>
-            </Pressable>
-          </View>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={() => setPicker(null)} style={{ minHeight: 44, justifyContent: "center" }}>
-              <Text style={{ color: C.ink2, fontFamily: fonts.regular, fontSize: 18 }}>Cancel</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Set time" onPress={confirmTime} style={{ minHeight: 44, justifyContent: "center" }}>
-              <Text style={{ color: C.rubric, fontFamily: fonts.medium, fontSize: 18 }}>Set time</Text>
-            </Pressable>
-          </View>
-        </View>
-      </EaseModal>
-    </View>
+    <RowCard>
+      <IconRow
+        icon="cross"
+        title="My prayer rule"
+        detail="Morning, midday and evening"
+        onPress={() => router.push("/rule?from=settings" as never)}
+      />
+      <IconRow
+        icon="bell"
+        title="Prayer reminders"
+        detail={settings ? times.join(", ") || "All off" : undefined}
+        onPress={() => onOpen("reminders")}
+      />
+      <IconRow icon="calendar" title="Orthodox calendar" value={CALENDAR_NAMES[calendar]} onPress={() => onOpen("calendar")} />
+      <IconRow icon="book" title="Bible translation" value={version.code} onPress={() => onOpen("version")} />
+      <IconRow icon="moon" title="Night vellum">
+        <Switch value={night} onChange={(on) => setAppearance(on ? "night" : "light")} label="Night vellum" />
+      </IconRow>
+      <IconRow icon={{ letters: "Aa" }} title="Text size" value={`Size ${readStep - READ_STEP_MIN + 1}`} onPress={() => onOpen("size")} />
+      <IconRow icon="person" title="Your name" value={name || "Not set"} onPress={() => onOpen("name")} />
+    </RowCard>
   );
 }

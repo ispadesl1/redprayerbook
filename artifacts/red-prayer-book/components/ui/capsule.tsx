@@ -11,12 +11,13 @@ import { hitTarget, rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
 import type { Palette } from "@/theme/colors";
 
-export type Tone = "filled" | "outlined" | "soft" | "quiet" | "plain" | "warning";
+export type Tone = "filled" | "outlined" | "soft" | "tinted" | "quiet" | "plain" | "warning";
 
 function toneColors(C: Palette, tone: Tone) {
   if (tone === "filled") return { fill: C.rubric, border: C.rubric, text: C.onRubric };
   if (tone === "outlined") return { fill: C.paper, border: C.rule2, text: C.rubric };
   if (tone === "soft") return { fill: C.paper2, border: C.rule2, text: C.rubric };
+  if (tone === "tinted") return { fill: C.paper2, border: C.paper2, text: C.rubric };
   if (tone === "quiet") return { fill: C.paper2, border: C.rule2, text: C.ink };
   if (tone === "plain") return { fill: C.paper, border: C.rule2, text: C.ink };
   return { fill: C.paper2, border: C.rubric, text: C.rubric };
