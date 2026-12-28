@@ -38,6 +38,15 @@ export const BIBLE_VERSIONS: BibleVersion[] = [
     credit: "Public domain, from eBible.org",
   },
   {
+    id: "lxx2012",
+    code: "LXX2012",
+    name: "LXX2012",
+    language: "English",
+    lang: "en",
+    font: "regular",
+    credit: "Public domain, from eBible.org: LXX2012 Old Testament and Majority Standard Bible New Testament",
+  },
+  {
     id: "greek",
     code: "GRK",
     name: "Greek Orthodox Bible",

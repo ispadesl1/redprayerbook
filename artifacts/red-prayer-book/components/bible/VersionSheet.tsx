@@ -44,6 +44,8 @@ function gapIn(version: BibleVersion, { bookId, chapter }: Place): { short: stri
 
 const NOTE_SIZE = 15;
 const NOTE_LINE = 20;
+/** The credit stops growing here, to leave room for the list. Every chapter has it at its foot in full size. */
+const CREDIT_TEXT_MAX = 1.6;
 
 /** Chooses the Bible that the whole app reads from. */
 export function VersionSheet({
@@ -81,10 +83,11 @@ export function VersionSheet({
       title="Bible version"
       footer={
         <View style={{ gap: 10 }}>
-          {/* Room for the longer line, so that the rows stay where they are when a choice brings it up. */}
-          <View style={{ justifyContent: "center", minHeight: rows.some((row) => row.gap) ? 2 * NOTE_LINE * fontScale : 0 }}>
+          {/* Room for two lines, so that the rows stay where they are when a choice brings up a longer text. */}
+          <View style={{ justifyContent: "center", minHeight: 2 * NOTE_LINE * fontScale }}>
             <Text
               accessibilityLiveRegion="polite"
+              maxFontSizeMultiplier={gap ? undefined : CREDIT_TEXT_MAX}
               style={[gap ? face("medium", NOTE_SIZE, C.ink, NOTE_LINE / NOTE_SIZE) : face("italic", 13, C.ink2), { textAlign: "center" }]}
             >
               {gap?.full ?? `${current.credit}.`}

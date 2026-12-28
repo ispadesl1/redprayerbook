@@ -84,6 +84,18 @@ const ELIZABETH = `
 const RENUMBERED: Record<string, string> = {
   iov: `${BRENTON}
   Gen 8.4 = Gen 8.3`,
+  lxx2012: `
+  Gen 5.32 = Gen 6.1
+  Gen 8.4 = Gen 8.3
+  Gen 22.16-18 = Gen 22.15-17
+  Josh 5.15 = Josh 5.16
+  Ps 5.4 = Ps 5.3
+  Ps 18.15 = Ps 18.14
+  Ps 50.12 = Ps 50.10
+  Jer 2.2 = Jer 2.1-2
+  Jer 31.31-34 = Jer 38.31-34
+  Ezek 1.28 = Ezek 1.28-2.1
+  Song of the Three 1-66 = Song of the Three 1-65`,
   greek: `${BRENTON}
   Prov 31.8-31 = Prov 24.61-62; 31.10-31
   John 1.39-51 = John 1.40-52

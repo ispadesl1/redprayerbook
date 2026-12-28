@@ -41,7 +41,7 @@ export function ChoiceRow({
         <View
           style={{
             // One width for every badge, so that the titles beside them line up.
-            minWidth: 58 * Math.min(Math.max(1, fontScale), BADGE_TEXT_MAX),
+            minWidth: 62 * Math.min(Math.max(1, fontScale), BADGE_TEXT_MAX),
             minHeight: 32,
             alignItems: "center",
             justifyContent: "center",

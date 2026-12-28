@@ -10,6 +10,7 @@ const CONTENTS: Record<string, Record<string, { chapters: number; empty?: number
 /** Each holds about 2 MB, so none is read before it is needed. */
 const TEXTS: Record<string, () => PackedBible> = {
   iov: () => require("@/assets/bibles/iov.json"),
+  lxx2012: () => require("@/assets/bibles/lxx2012.json"),
   greek: () => require("@/assets/bibles/greek.json"),
   elizabeth: () => require("@/assets/bibles/elizabeth.json"),
   "elizabeth-civil": () => require("@/assets/bibles/elizabeth-civil.json"),
