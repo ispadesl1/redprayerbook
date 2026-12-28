@@ -33,6 +33,7 @@ export function CapsuleButton({
   accessibilityLabel,
   accessibilityHint,
   haptic,
+  disabled,
   style,
 }: {
   label: string;
@@ -45,6 +46,7 @@ export function CapsuleButton({
   accessibilityLabel?: string;
   accessibilityHint?: string;
   haptic?: boolean;
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const C = usePalette();
@@ -53,8 +55,10 @@ export function CapsuleButton({
     <PressableScale
       onPress={onPress}
       haptic={haptic}
+      disabled={disabled}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
+      accessibilityState={disabled == null ? undefined : { disabled }}
       style={[
         {
           minHeight: height,

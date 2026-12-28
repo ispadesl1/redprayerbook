@@ -1,5 +1,6 @@
-import type { ReactNode, Ref } from "react";
-import { ScrollView, Text, View, type ScrollViewProps } from "react-native";
+import type { ReactNode } from "react";
+import { Text, View, useWindowDimensions } from "react-native";
+import Animated, { type AnimatedRef, type AnimatedScrollViewProps } from "react-native-reanimated";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Eyebrow } from "@/components/ui/cards";
@@ -21,6 +22,15 @@ export function useDockInset(): number {
   const { wide } = useFrame();
   const dock = useBottomTabBarHeight();
   return wide ? 24 : dock + 8;
+}
+
+/**
+ * False on a very short screen or with large text, where controls held in place above a
+ * list would leave no room to read it. The page then scrolls as a whole.
+ */
+export function useRoomForFixedHeader(): boolean {
+  const { height, fontScale } = useWindowDimensions();
+  return height >= 620 && fontScale <= 1.3;
 }
 
 /** One reading column on paper, kept clear of the status bar and the screen edges. */
@@ -54,9 +64,9 @@ export function ScreenScroll({
   style,
   ref,
   ...rest
-}: ScrollViewProps & { side?: number; ref?: Ref<ScrollView> }) {
+}: AnimatedScrollViewProps & { side?: number; ref?: AnimatedRef<Animated.ScrollView> }) {
   return (
-    <ScrollView
+    <Animated.ScrollView
       ref={ref}
       showsVerticalScrollIndicator={false}
       style={[{ flex: 1, marginHorizontal: -side }, style]}
