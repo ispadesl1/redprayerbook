@@ -1,11 +1,12 @@
 import { useCallback, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useLiturgicalDay } from "@/hooks/useCalendarData";
 import { useToday } from "@/hooks/useToday";
 import { NameSheet } from "@/components/settings/NameSheet";
 import { BadgeItem } from "@/components/ui/BadgeItem";
 import { EaseModal, ManuscriptScroll, Ornament, SmallCaps, TocRow } from "@/components/ui/manuscript";
+import { PressableScale } from "@/components/ui/PressableScale";
 import { usePalette } from "@/hooks/usePalette";
 import { BADGE_DEFS, badgeProgressForDisplay, getAllBadgeProgress, vespersDays, visibleBadgeDefs } from "@/lib/badges";
 import { commemorationLabel, saintOfTheDay } from "@/lib/calendar";
@@ -68,15 +69,15 @@ export default function You() {
     <View style={{ flex: 1, backgroundColor: C.paper }}>
       <ManuscriptScroll inTabs>
         <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
-          <Pressable accessibilityRole="link" onPress={() => router.push("/settings" as never)} accessibilityLabel="Settings" style={{ minHeight: 44, justifyContent: "center" }}>
+          <PressableScale accessibilityRole="link" onPress={() => router.push("/settings" as never)} accessibilityLabel="Settings" style={{ minHeight: 44, justifyContent: "center" }}>
             <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 18 }}>Settings</Text>
-          </Pressable>
+          </PressableScale>
         </View>
         <Text style={{ fontFamily: fonts.medium, fontSize: 34, color: C.ink }}>{name}</Text>
         {!displayName.trim() ? (
-          <Pressable accessibilityRole="button" onPress={() => setNaming(true)} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
+          <PressableScale onPress={() => setNaming(true)} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
             <Text style={{ fontFamily: fonts.italic, fontSize: 16, color: C.ink2 }}>Add your name</Text>
-          </Pressable>
+          </PressableScale>
         ) : null}
         <Ornament />
         <SmallCaps>The record</SmallCaps>
