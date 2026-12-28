@@ -55,7 +55,7 @@ export function ReminderRow({ rule }: { rule: RuleId }) {
         }}
       >
         <Icon name="bell" color={C.rubric} stroke={1.6} />
-        <View style={{ flex: 1, gap: 1 }}>
+        <View style={{ flex: 1, gap: 1, paddingVertical: 4 }}>
           <Text style={face("medium", 16, C.ink)}>{name}</Text>
           <Text style={face("italic", 13, C.ink2)}>Tap the time to change it</Text>
         </View>

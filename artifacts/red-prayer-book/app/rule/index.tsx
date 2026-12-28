@@ -62,23 +62,21 @@ export default function RuleScreen() {
   return (
     <VellumScreen bottom={bottom}>
       <TopBar back={back.label} onBack={goBack}>
-        {reordering ? null : <Pill label="Done" tone="filled" onPress={goBack} />}
+        {reordering ? (
+          <Pill label="Done" tone="filled" accessibilityLabel="Done reordering" onPress={() => setReorderingRule(null)} />
+        ) : (
+          <Pill label="Done" tone="filled" onPress={goBack} />
+        )}
       </TopBar>
       <View style={{ height: 8 }} />
       {fixedHeader ? header : null}
       <GestureDetector gesture={scrollGesture}>
         <ScreenScroll ref={scrollRef} contentContainerStyle={{ gap: 6, paddingBottom: 8 }}>
           {fixedHeader ? null : header}
-          <View style={{ minHeight: slugs.length > 1 ? hitTarget : 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <View style={{ minHeight: slugs.length > 1 && !reordering ? hitTarget : 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Eyebrow>In this rule</Eyebrow>
-            {slugs.length > 1 ? (
-              <Pill
-                label={reordering ? "Done" : "Reorder"}
-                tone={reordering ? "filled" : "outlined"}
-                height={34}
-                accessibilityLabel={reordering ? "Done reordering" : `Reorder the ${name} rule`}
-                onPress={() => setReorderingRule(reordering ? null : rule)}
-              />
+            {slugs.length > 1 && !reordering ? (
+              <Pill label="Reorder" height={34} accessibilityLabel={`Reorder the ${name} rule`} onPress={() => setReorderingRule(rule)} />
             ) : null}
           </View>
           {slugs.length > 0 ? (
@@ -116,15 +114,9 @@ export default function RuleScreen() {
           )}
         </ScreenScroll>
       </GestureDetector>
-      <View style={{ height: 8 }} />
-      <CapsuleButton
-        label="Pray this rule"
-        tone={slugs.length > 0 ? "filled" : "quiet"}
-        disabled={slugs.length === 0}
-        accessibilityHint={slugs.length > 0 ? undefined : "Add a prayer to this rule first."}
-        haptic
-        onPress={() => router.push(`/pray?rule=${rule}` as never)}
-      />
+      {slugs.length > 0 ? (
+        <CapsuleButton label="Pray this rule" haptic onPress={() => router.push(`/pray?rule=${rule}` as never)} style={{ marginTop: 8 }} />
+      ) : null}
     </VellumScreen>
   );
 }

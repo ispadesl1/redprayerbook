@@ -327,7 +327,7 @@ function RuleRow({
             flexDirection: "row",
             alignItems: "center",
             gap: reordering ? 4 : 6,
-            paddingVertical: reordering ? 6 : 4,
+            paddingVertical: reordering ? 4 : 1,
             backgroundColor: C.paper2,
           },
           place,
@@ -387,7 +387,7 @@ function RuleRow({
             <Text style={face("semibold", 14, C.rubric)}>{index + 1}</Text>
           </View>
         )}
-        <View style={{ flex: 1, gap: 1 }}>
+        <View style={{ flex: 1, gap: 1, paddingVertical: reordering ? 6 : 8 }}>
           <Text style={face("medium", 16, C.ink, 1.15)}>{prayer.title}</Text>
           <Text style={face("italic", 13, C.ink2)}>{prayerLine(prayer)}</Text>
         </View>

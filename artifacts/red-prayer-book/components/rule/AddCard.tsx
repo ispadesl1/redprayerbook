@@ -27,8 +27,8 @@ export function AddCard({
         return (
           <View key={prayer.slug}>
             {index > 0 ? <CardRule /> : null}
-            <View style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 }}>
-              <View style={{ flex: 1, gap: 1 }}>
+            <View style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <View style={{ flex: 1, gap: 1, paddingVertical: 9 }}>
                 <Text style={face("medium", 16, C.ink, 1.15)}>{prayer.title}</Text>
                 <Text style={face("italic", 13, C.ink2)}>{line}</Text>
               </View>

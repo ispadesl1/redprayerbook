@@ -109,7 +109,7 @@ export function ScreenTitle({ eyebrow, title, subtitle }: { eyebrow: string; tit
   return (
     <View style={{ gap: 4 }}>
       <Eyebrow>{eyebrow}</Eyebrow>
-      <Text accessibilityRole="header" style={face("medium", 30, C.ink, 1.1)}>
+      <Text accessibilityRole="header" style={face("medium", 30, C.ink, 1.2)}>
         {title}
       </Text>
       {subtitle ? <Text style={face("italic", 16, C.ink2)}>{subtitle}</Text> : null}
