@@ -9,10 +9,11 @@ import { usePalette } from "@/hooks/usePalette";
 import { usePresence } from "@/hooks/usePresence";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { EASE_OUT, motion } from "@/theme/motion";
-import { rounded } from "@/theme/spacing";
+import { hitTarget, rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
 
 const SHEET_MAX_WIDTH = 480;
+const SHEET_SIDE = 15;
 const DISMISS_DISTANCE = 90;
 const DISMISS_SPEED = 900;
 
@@ -38,7 +39,8 @@ type SheetProps = {
 
 /**
  * A bottom sheet over a dimmed page. It enters and leaves from the bottom edge, and the
- * grabber can be pulled down to close it.
+ * grabber can be tapped or pulled down to close it. The grabber's touch area stops short of
+ * the Close button, so neither can take the other's tap.
  */
 export function Sheet(props: SheetProps) {
   const [mounted, setMounted] = useState(props.open);
@@ -75,6 +77,8 @@ function SheetPanel({ open, onClose, title, children, footer, setMounted }: Shee
       else offset.value = withTiming(0, { duration: reduced ? 0 : motion.move, easing: EASE_OUT });
     });
 
+  const tap = Gesture.Tap().onEnd(() => runOnJS(onClose)());
+
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }));
   const dim = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, offset.value / Math.max(1, height.value)) }));
 
@@ -101,28 +105,40 @@ function SheetPanel({ open, onClose, title, children, footer, setMounted }: Shee
               maxWidth: SHEET_MAX_WIDTH,
               maxHeight: screen - Math.max(insets.top, 24) - 8,
               gap: 10,
-              paddingTop: 5,
-              paddingHorizontal: 15,
+              paddingTop: 35,
+              paddingHorizontal: SHEET_SIDE,
               paddingBottom: Math.max(insets.bottom, 16),
               backgroundColor: C.paper2,
               borderWidth: 1,
+              borderBottomWidth: 0,
               borderColor: C.rule2,
-              borderRadius: rounded.sheet,
+              borderTopLeftRadius: rounded.sheet,
+              borderTopRightRadius: rounded.sheet,
             },
             panel,
           ]}
         >
-          <GestureDetector gesture={drag}>
-            <View style={{ gap: 10 }}>
-              <View style={{ height: 20, alignItems: "center", justifyContent: "center" }}>
-                <View style={{ width: 44, height: 5, borderRadius: rounded.capsule, backgroundColor: C.ink2 }} />
-              </View>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                <Text accessibilityRole="header" style={[face("medium", 24, C.ink), { flex: 1 }]}>
-                  {title}
-                </Text>
-                <CircleButton icon="close" label={`Close ${title}`} onPress={onClose} fill={C.paper} />
-              </View>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+            <View style={{ flex: 1, minHeight: hitTarget, justifyContent: "center" }}>
+              <Text accessibilityRole="header" style={face("medium", 24, C.ink)}>
+                {title}
+              </Text>
+            </View>
+            <CircleButton icon="close" label={`Close ${title}`} onPress={onClose} fill={C.paper} />
+          </View>
+          <GestureDetector gesture={Gesture.Exclusive(drag, tap)}>
+            <View
+              style={{
+                position: "absolute",
+                top: 0,
+                left: SHEET_SIDE + hitTarget,
+                right: SHEET_SIDE + hitTarget,
+                height: hitTarget,
+                alignItems: "center",
+                paddingTop: 12,
+              }}
+            >
+              <View style={{ width: 44, height: 5, borderRadius: rounded.capsule, backgroundColor: C.ink2 }} />
             </View>
           </GestureDetector>
           <ScrollView bounces={false} showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>

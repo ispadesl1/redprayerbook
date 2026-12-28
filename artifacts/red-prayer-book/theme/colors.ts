@@ -77,7 +77,7 @@ const night: Palette = {
   onRubric: "#1C1814",
   rule: "#4A3F34",
   rule2: "#5C4E40",
-  scrim: "rgba(0,0,0,0.55)",
+  scrim: "rgba(0,0,0,0.78)",
   highlight: "rgba(224,138,126,0.18)",
   byzantineCrimson: "#E08A7E",
   sacredGold: "#E08A7E",
