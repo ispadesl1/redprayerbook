@@ -10,6 +10,7 @@ import {
   recordPrayerRead,
   removePrayerBookmark,
 } from "@/lib/db";
+import { VISIT_MS, prayerVisit, recordVisit } from "@/lib/history";
 import { goBack } from "@/lib/navigation";
 import { getAllPrayers, getPrayerBySlug, PRAYER_SECTIONS, type Prayer } from "@/lib/prayers";
 import { usePrefs } from "@/lib/prefs";
@@ -30,6 +31,8 @@ export default function PrayerDetail() {
     if (!prayer) return;
     isPrayerBookmarked(prayer.slug).then(setBookmarked);
     recordPrayerRead(prayer.slug, prayer.title);
+    const timer = setTimeout(() => recordVisit(prayerVisit(prayer)), VISIT_MS);
+    return () => clearTimeout(timer);
   }, [prayer]);
 
   const section = PRAYER_SECTIONS.find((item) => item.prayers.some((entry) => entry.slug === prayer?.slug));
