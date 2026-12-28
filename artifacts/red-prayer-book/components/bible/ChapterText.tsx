@@ -92,7 +92,7 @@ export function ChapterText({
     clearTimeout(visit.current.timer);
     visit.current.timer = setTimeout(() => {
       const { verse, text } = verseRead();
-      const entry = verseVisit(version, book.id, reference, chapter, verse, quoteVerse(text));
+      const entry = verseVisit(version, book.id, reference, chapter, verse, quoteVerse(version, text));
       recordVisit(entry, visit.current.id);
       visit.current.id = entry.id;
     }, VISIT_MS);

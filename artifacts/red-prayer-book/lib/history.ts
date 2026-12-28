@@ -1,5 +1,5 @@
 import { formatVerse } from "@/lib/bible-structure";
-import { DEFAULT_BIBLE_VERSION, referenceIn, type BibleVersion } from "@/lib/bible-versions";
+import { DEFAULT_BIBLE_VERSION, inQuotes, referenceIn, type BibleVersion } from "@/lib/bible-versions";
 import { createDeviceList } from "@/lib/device-list";
 import { sectionOf } from "@/lib/rules";
 import type { Prayer } from "@/lib/prayers";
@@ -83,10 +83,10 @@ export function bookPageVisit(page: number): Visit {
 const QUOTE_LENGTH = 96;
 
 /** The start of a verse in quotation marks, cut between words when it is long. */
-export function quoteVerse(text: string): string {
-  if (text.length <= QUOTE_LENGTH) return `“${text}”`;
+export function quoteVerse(version: BibleVersion, text: string): string {
+  if (text.length <= QUOTE_LENGTH) return inQuotes(version, text);
   const cut = text.lastIndexOf(" ", QUOTE_LENGTH);
-  return `“${text.slice(0, cut).replace(/[\s,;:.]+$/, "")}…”`;
+  return inQuotes(version, `${text.slice(0, cut).replace(/[\s,;:.]+$/, "")}…`);
 }
 
 /** Empties the history and returns what was in it, so it can be put back. */

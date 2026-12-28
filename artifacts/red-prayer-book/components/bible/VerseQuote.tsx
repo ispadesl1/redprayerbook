@@ -3,7 +3,7 @@ import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { Scripture } from "@/components/bible/Scripture";
 import { useBibleVersion } from "@/components/bible/VersionSheet";
 import { usePalette } from "@/hooks/usePalette";
-import { DEFAULT_BIBLE_VERSION, getBibleVersion, referenceIn } from "@/lib/bible-versions";
+import { DEFAULT_BIBLE_VERSION, getBibleVersion, inQuotes, referenceIn } from "@/lib/bible-versions";
 import { passageIn } from "@/lib/passages";
 import { face } from "@/theme/typography";
 
@@ -34,7 +34,7 @@ export function VerseQuote({
   return (
     <View style={style}>
       <Scripture version={own ? version : getBibleVersion(DEFAULT_BIBLE_VERSION)} size={size} color={color ?? C.ink} leading={1.47} italic style={align}>
-        “{own ? own.verses.map((verse) => verse.text).join(" ") : words}”
+        {own ? inQuotes(version, own.verses.map((verse) => verse.text).join(" ")) : `“${words}”`}
       </Scripture>
       <Text style={[face("regular", 15, C.ink2), align, { marginTop: 2 }]}>{own ? referenceIn(version, own.reference) : reference}</Text>
     </View>

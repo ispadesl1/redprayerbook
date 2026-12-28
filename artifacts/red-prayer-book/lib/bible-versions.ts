@@ -92,6 +92,11 @@ export function getBibleVersion(id: string): BibleVersion {
   return BIBLE_VERSIONS.find((version) => version.id === id) ?? KJV;
 }
 
+/** Words of a Bible between quotation marks. An English one's own marks become single inside them. */
+export function inQuotes({ lang }: BibleVersion, text: string): string {
+  return `“${lang === "en" ? text.replace(/“/g, "‘").replace(/”/g, "’") : text}”`;
+}
+
 /** "Psalm 151:1 (IOV)". A reference to the King James Version stands alone. */
 export function referenceIn(version: BibleVersion, reference: string): string {
   return version.id === DEFAULT_BIBLE_VERSION ? reference : `${reference} (${version.code})`;
