@@ -5,6 +5,7 @@ import { VersionPill } from "@/components/bible/VersionSheet";
 import { CircleButton } from "@/components/ui/capsule";
 import { Icon } from "@/components/ui/Icon";
 import { PressableScale } from "@/components/ui/PressableScale";
+import { useLargeText } from "@/hooks/useLargeText";
 import { usePalette } from "@/hooks/usePalette";
 import { hitTarget, rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
@@ -37,6 +38,8 @@ export function BibleHeader({
     else words.current?.measure((_x, _y, width) => setLongestWord(width));
   }, [title]);
   const type = face("medium", 26, C.ink, 1.15);
+  // Holds "1 Thessalonians" and "(Ecclesiasticus) 1" together. Large text needs every place where a line can break.
+  const kept = useLargeText() ? title : title.replace(/^(\d) /, "$1\u00a0").replace(/ (\S+) (\d+)$/, " $1\u00a0$2");
   return (
     <View style={{ minHeight: hitTarget, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
       <View
@@ -47,7 +50,7 @@ export function BibleHeader({
         style={{ position: "absolute", top: 0, left: 0, maxWidth: "100%", paddingRight: onChoose ? ARROW_GAP + ARROW : 0, opacity: 0 }}
       >
         <Text maxFontSizeMultiplier={TITLE_TEXT_MAX} style={type}>
-          {title.replaceAll(" ", "\n")}
+          {kept.replaceAll(" ", "\n")}
         </Text>
       </View>
       <View style={{ flex: 1, minWidth: longestWord, alignItems: "flex-start" }}>
@@ -58,13 +61,13 @@ export function BibleHeader({
             style={{ minHeight: hitTarget, maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: ARROW_GAP, borderRadius: rounded.capsule }}
           >
             <Text maxFontSizeMultiplier={TITLE_TEXT_MAX} style={[type, { flexShrink: 1 }]}>
-              {title}
+              {kept}
             </Text>
             <Icon name="down" size={ARROW} color={C.rubric} stroke={1.8} />
           </PressableScale>
         ) : (
           <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_TEXT_MAX} style={type}>
-            {title}
+            {kept}
           </Text>
         )}
       </View>
