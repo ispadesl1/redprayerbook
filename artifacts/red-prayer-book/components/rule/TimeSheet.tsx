@@ -1,6 +1,6 @@
 import { Text, View } from "react-native";
 import { CapsuleButton, CircleButton, Pill } from "@/components/ui/capsule";
-import { SavedNote } from "@/components/ui/cards";
+import { NOT_SAVED, Notice, SavedNote } from "@/components/ui/cards";
 import { Sheet } from "@/components/ui/Sheet";
 import { usePalette } from "@/hooks/usePalette";
 import { announce } from "@/lib/announce";
@@ -30,6 +30,7 @@ function Stepper({ label, value, onStep }: { label: string; value: string; onSte
 export function TimeSteppers({ rule, settings }: { rule: RuleId; settings: NotifSettings }) {
   const C = usePalette();
   const setTime = useReminders((state) => state.setTime);
+  const unsaved = useReminders((state) => state.unsaved);
   const { hour, minute } = reminderTime(settings, rule);
   /** Later always moves the time on, past the hour, noon and midnight, and earlier moves it back. */
   const moveTo = (minuteOfDay: number) => {
@@ -68,7 +69,7 @@ export function TimeSteppers({ rule, settings }: { rule: RuleId; settings: Notif
           })}
         </View>
       </View>
-      <SavedNote>The new time saves as you change it.</SavedNote>
+      {unsaved ? <Notice>{NOT_SAVED}</Notice> : <SavedNote>The new time saves as you change it.</SavedNote>}
     </>
   );
 }

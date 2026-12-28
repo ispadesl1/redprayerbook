@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { ReminderRefused } from "@/components/rule/ReminderRow";
 import { TimeSteppers } from "@/components/rule/TimeSheet";
 import { CapsuleButton, Pill, Switch } from "@/components/ui/capsule";
-import { Card, CardRule } from "@/components/ui/cards";
+import { Card, CardRule, NOT_SAVED, Notice } from "@/components/ui/cards";
 import { ChoiceRow } from "@/components/ui/ChoiceRow";
 import { Sheet } from "@/components/ui/Sheet";
 import { usePalette } from "@/hooks/usePalette";
@@ -20,7 +20,7 @@ type SheetProps = { open: boolean; onClose: () => void };
 /** The three rule reminders. Tapping a time turns the sheet to that time and back. */
 export function RemindersSheet({ open, onClose }: SheetProps) {
   const C = usePalette();
-  const { settings, refused, load, turn } = useReminders();
+  const { settings, refused, unsaved, load, turn } = useReminders();
   const [timing, setTiming] = useState<RuleId | null>(null);
   useEffect(() => {
     void load();
@@ -68,6 +68,7 @@ export function RemindersSheet({ open, onClose }: SheetProps) {
             })}
           </Card>
           {refused ? <ReminderRefused /> : null}
+          {unsaved ? <Notice>{NOT_SAVED}</Notice> : null}
         </>
       )}
     </Sheet>

@@ -9,6 +9,8 @@ type Reminders = {
   settings: NotifSettings | null;
   /** The reminder that was refused because this device does not allow notifications. */
   refused: RuleId | null;
+  /** True when the last change could not be stored, so the reminders are as they were before it. */
+  unsaved: boolean;
   load: () => Promise<void>;
   turn: (rule: RuleId, on: boolean) => Promise<void>;
   setTime: (rule: RuleId, time: ReminderTime) => void;
@@ -21,14 +23,23 @@ export const useReminders = create<Reminders>((set, get) => {
     if (!current) return;
     const settings = { ...current, ...change };
     set({ settings });
-    saveNotifSettings(settings).catch(() => {
-      // The change stays in use until the app closes, and the next change tries again.
-    });
+    /** False once there is a later change, which answers for itself. */
+    const newest = () => get().settings === settings;
+    saveNotifSettings(settings).then(
+      () => {
+        if (newest()) set({ unsaved: false });
+      },
+      async () => {
+        const kept = await getNotifSettings();
+        if (newest()) set({ settings: kept, unsaved: true });
+      },
+    );
   };
 
   return {
     settings: null,
     refused: null,
+    unsaved: false,
     load: async () => {
       if (!get().settings) set({ settings: await getNotifSettings() });
     },

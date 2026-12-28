@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Linking, Platform, Text, View } from "react-native";
 import { TimeSheet } from "@/components/rule/TimeSheet";
 import { Pill, Switch } from "@/components/ui/capsule";
+import { NOT_SAVED, Notice } from "@/components/ui/cards";
 import { Icon } from "@/components/ui/Icon";
 import { useLargeText } from "@/hooks/useLargeText";
 import { usePalette } from "@/hooks/usePalette";
@@ -13,23 +14,18 @@ import { face } from "@/theme/typography";
 
 /** Why a reminder could not be turned on, and what to do about it. */
 export function ReminderRefused() {
-  const C = usePalette();
-  const web = Platform.OS === "web";
+  if (Platform.OS === "web") return <Notice>Reminders need the phone app. They cannot be sent from a browser.</Notice>;
   return (
-    <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-      <Icon name="alert" size={16} color={C.rubric} />
-      <Text style={[face("italic", 14, C.ink), { flex: 1 }]}>
-        {web ? "Reminders need the phone app. They cannot be sent from a browser." : "Notifications are turned off for this app, so the reminder cannot be sent."}
-      </Text>
-      {web ? null : <Pill label="Phone settings" height={34} size={14} onPress={() => void Linking.openSettings()} />}
-    </View>
+    <Notice action={{ label: "Phone settings", onPress: () => void Linking.openSettings() }}>
+      Notifications are turned off for this app, so the reminder cannot be sent.
+    </Notice>
   );
 }
 
 /** One rule's reminder: its time, which opens the time sheet, and its switch. */
 export function ReminderRow({ rule }: { rule: RuleId }) {
   const C = usePalette();
-  const { settings, refused, load, turn } = useReminders();
+  const { settings, refused, unsaved, load, turn } = useReminders();
   const [timing, setTiming] = useState(false);
   const large = useLargeText();
   useEffect(() => {
@@ -80,6 +76,7 @@ export function ReminderRow({ rule }: { rule: RuleId }) {
         ) : null}
       </View>
       {refused === rule ? <ReminderRefused /> : null}
+      {unsaved ? <Notice>{NOT_SAVED}</Notice> : null}
       <TimeSheet open={timing} onClose={() => setTiming(false)} rule={rule} />
     </View>
   );
