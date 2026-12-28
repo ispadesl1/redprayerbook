@@ -5,10 +5,10 @@ An Orthodox Christian prayer mobile app built with Expo SDK 54, expo-router v6, 
 ## Stack
 
 - **Framework**: Expo SDK 54, expo-router v6, React Native 0.81.5, React 19.1.0
-- **State**: Zustand (book state), AsyncStorage (bookmarks, highlights, streak, badges, notifications)
+- **State**: Zustand (book state, settings, prayer rules, notes, history, reminders), AsyncStorage (everything that is kept, on the device only)
 - **Animation**: react-native-reanimated v4 (page-flip curl), react-native-gesture-handler v2
 - **Navigation**: expo-router file-based routing with 5-tab layout
-- **Icons**: `@expo/vector-icons` → MaterialCommunityIcons (tabs, tiles, UI)
+- **Icons**: `components/ui/Icon.tsx`, line icons drawn with `react-native-svg` (tab dock and the capsule screens), and `@expo/vector-icons` → MaterialCommunityIcons (badges, companion, fasting)
 - **SVG**: `react-native-svg` → ProgressRing component for badge progress arcs
 - **Notifications**: `expo-notifications` ~0.32.17 (dynamic import, native-only, lazy)
 
@@ -31,22 +31,36 @@ artifacts/red-prayer-book/
 ├── app/
 │   ├── _layout.tsx                  # Root layout — GestureHandler, SafeArea, QueryClient, notifications init
 │   ├── (tabs)/
-│   │   ├── _layout.tsx              # 5-tab nav (Home, Prayers, Calendar, Bible, You) — MCI vector icons
-│   │   ├── index.tsx                # Home: Today's Prayer card, 2×3 quick tiles, prayer categories, badges
-│   │   ├── prayers.tsx              # Prayer Book — section-based TOC with expandable accordions, search
-│   │   ├── calendar.tsx             # Orthodox liturgical calendar (New/Old style)
-│   │   ├── bible.tsx                # Bible reader — full 3-view navigator (Books→Chapters→Reading), all 73 Orthodox canon books, live KJV fetch + cache
-│   │   └── you.tsx                  # Profile: streak, 8 badges + progress rings, activity feed
+│   │   ├── _layout.tsx              # 5-tab nav (Home, Prayers, Calendar, Bible, You): capsule dock on phones, contents rail when wide
+│   │   ├── index.tsx                # Home: Today's Prayer card, hours, My prayer rule and Daily readings, badges
+│   │   ├── prayers.tsx              # Prayer Book — My prayer rule, section-based TOC with expandable accordions, search
+│   │   ├── calendar.tsx             # Orthodox liturgical calendar (New/Old style), opens Daily readings
+│   │   ├── (bible)/                 # Bible tab stack
+│   │   │   ├── bible/index.tsx      # All 73 Orthodox canon books, Old/New Testament switch, search of opened chapters
+│   │   │   ├── bible/[book]/[chapter].tsx  # One chapter, ?verse= to land on a verse, version and chapter sheets
+│   │   │   └── history.tsx          # Verses and book pages opened on this device, with filters and undo clear
+│   │   └── (you)/                   # You tab stack
+│   │       ├── you.tsx              # Profile: streak, 8 badges + progress rings, activity feed
+│   │       ├── notes.tsx            # Things on my mind: private notes, search, undo delete
+│   │       └── settings.tsx         # Settings, and the account screens (screens only, nothing is connected)
+│   ├── rule/index.tsx               # My prayer rule: morning, midday and evening rules, reorder, reminder time
+│   ├── rule/add.tsx                 # Every section of the Prayer Book, to add to a rule
+│   ├── pray.tsx                     # Pray a rule as one reading, then mark it as prayed
+│   ├── notes/[id].tsx               # One private note
+│   ├── readings.tsx                 # Daily readings for the chosen calendar, ?date=YYYY-MM-DD
 │   ├── fasting.tsx                  # Fasting Calendar screen — Pascha countdown, all periods, one-day fasts, today's status
 │   ├── hours.tsx                    # Canonical Hours prayer screen — full Divine Office with hour selector, prev/next nav, share
 │   ├── companion.tsx                # AI Spiritual Companion chat (Seraphim, SSE streaming)
-│   ├── settings.tsx                 # Settings sheet: notifications toggle, calendar style, about
 │   ├── bookmarks.tsx                # Saved bookmarks & Bible highlights
 │   ├── onboarding/[step].tsx        # 3-step onboarding
 │   ├── prayers/[slug].tsx           # Prayer detail — title card, rubric, paragraph/list/responsive renderers, in-section nav
 │   ├── intention.tsx                # Compose a Prayer: intention input → streamed Orthodox prayer → save/share
 │   └── saints/[id].tsx              # Saint detail modal
 ├── components/
+│   ├── rule/                        # RuleList (drag, Move up, Move down), AddCard, ReminderRow, TimeSheet
+│   ├── bible/                       # ChapterText, ChapterSheet, VerseSheet, VersionSheet
+│   ├── readings/                    # WeekStrip, DayReadings
+│   ├── settings/                    # SettingsSheets (reminders, calendar, placeholder pages), NameSheet
 │   ├── book/
 │   │   ├── BookView.tsx             # Full page-flip reader (Gesture + Reanimated)
 │   │   ├── CurlingPage.tsx          # Animated 3D perspective page curl
@@ -59,6 +73,13 @@ artifacts/red-prayer-book/
 │   │   ├── TodaysPrayerCard.tsx     # (legacy) Home hero card
 │   │   └── QuickTile.tsx            # (legacy) Quick-action tile
 │   └── ui/
+│       ├── VellumScreen.tsx         # Reading column, safe areas, top bar and title of the capsule screens
+│       ├── capsule.tsx              # CapsuleButton, Pill, CircleButton, Segmented, Switch
+│       ├── cards.tsx                # Card, CardRule, Eyebrow, SavedNote, EmptyCard
+│       ├── Sheet.tsx                # Bottom sheet and centered dialog over a dimmed page
+│       ├── IconRow.tsx, ChoiceRow.tsx  # Rows inside cards
+│       ├── TabDock.tsx, UndoToast.tsx, SearchField.tsx, TextSizeSheet.tsx, Icon.tsx
+│       ├── PressableScale.tsx       # Press feedback: 0.97 over 120 ms, none with reduced motion
 │       ├── CrossDivider.tsx         # ✧ ✟ ✧ decorative divider
 │       ├── FiligreeFrame.tsx        # Byzantine filigree border frame
 │       ├── ProgressRing.tsx         # SVG circular progress arc (react-native-svg)
@@ -67,7 +88,14 @@ artifacts/red-prayer-book/
 │   ├── store.ts                     # Zustand book state (currentIndex, totalPages)
 │   ├── db.ts                        # AsyncStorage persistence (bookmarks, highlights, streak)
 │   ├── badges.ts                    # 8 badge definitions + AsyncStorage progress tracking
-│   ├── notifications.ts             # Morning/evening notification scheduling (lazy expo-notifications)
+│   ├── prefs.ts                     # Settings kept on the device: theme, calendar, rules, rules prayed, Bible version, name
+│   ├── rules.ts                     # The three rules, the book's own order, suggestions
+│   ├── notes.ts, history.ts         # Private notes and history, both built on device-list.ts
+│   ├── readings.ts                  # Church date, week, and which readings a day has
+│   ├── bible-versions.ts            # Bible versions: KJV plus marked placeholders
+│   ├── account.ts                   # Stand-in for an account, in memory only
+│   ├── reminders.ts                 # One copy of the reminder settings for the rule page and Settings
+│   ├── notifications.ts             # Morning/midday/evening notification scheduling (lazy expo-notifications)
 │   ├── pages.ts                     # Legacy prayer book page data (BookView)
 │   ├── prayers.ts                   # Full prayer data library — 12 sections, 70+ prayers, all real PDF content
 │   ├── audio.ts                     # Audio SFX stubs (expo-audio ready)
@@ -76,7 +104,8 @@ artifacts/red-prayer-book/
 │   └── bible-fetch.ts               # fetchChapter() → bible-api.com KJV, AsyncStorage cache (rpb:bible:*)
 └── theme/
     ├── colors.ts                    # Brand color tokens
-    ├── typography.ts                # Font scale
+    ├── typography.ts                # Font scale, and face() for the capsule screens
+    ├── motion.ts                    # Durations (300 ms at most) and the ease-out curve
     └── spacing.ts                   # Spacing/radius/shadow tokens
 ```
 
@@ -85,25 +114,31 @@ artifacts/red-prayer-book/
 - **Home Screen**: Today's Prayer hero card (Saint Nicholas icon + quote), 2×3 quick-action tiles with MaterialCommunityIcons, Prayer Categories list, badge progress preview
 - **Page-flip Prayer Book**: Swipe-to-turn pages with 3D perspective curl animation
 - **Orthodox Calendar**: Monthly grid, feast days, Old/New style toggle, tone of week, Sunday readings
-- **Bible Reader**: Full 3-view navigator — Books (all 73 Orthodox canon books, OT/NT toggle, deuterocanonical gold dots) → Chapters (grid) → Reading (live KJV from bible-api.com, AsyncStorage cache, animated skeleton, verse long-press → highlight/copy/share/bookmark, prev/next chapter dock)
+- **My prayer rule** (`app/rule`, `lib/rules.ts`): Morning, midday and evening rules made from the book's prayers. They start in the book's own order. Edits save at once. A rule is reordered by dragging a grip or with Move up and Move down. Each rule has a reminder with its own time.
+- **Pray the rule** (`app/pray.tsx`): One continuous reading in the reader's own order, ending with Mark the rule as prayed.
+- **Things on my mind** (`app/(tabs)/(you)/notes.tsx`, `app/notes/[id].tsx`): Private notes to bring to a priest. They are kept only on the device. `android.allowBackup` is off in `app.json`, so Android does not copy them to a Google account.
+- **Daily readings** (`app/readings.tsx`): The day's church date, feast, fast and readings from orthocal.info, for the New or Old Calendar.
+- **Bible Reader** (`app/(tabs)/(bible)`): Books (all 73 Orthodox canon books) → chapter sheet → reading (live KJV from bible-api.com, AsyncStorage cache). Hold a verse to highlight, copy or share it.
+- **Bible versions** (`lib/bible-versions.ts`): Only KJV has text. The rows in brackets are placeholders. To add a Bible, give it a name, code and license there with `ready: true`, and teach `lib/bible-fetch.ts` where its text comes from.
+- **History** (`lib/history.ts`): Verses, prayers and printed pages that stayed open for a moment, kept on the device, with filters and undo clear.
 - **Fasting Calendar** (`lib/fasting.ts`, `app/fasting.tsx`): Full Orthodox fasting year computed dynamically from Julian Pascha (algorithm covers any year). Covers all major fasting periods (Publican & Pharisee fast-free, Cheese Week, Great Lent, Holy Week, Bright Week, Pentecost Week, Apostles' Fast, Dormition Fast, Nativity Fast, Christmas Season), three annual one-day fasts (Theophany Eve, Beheading of St. John, Elevation of the Cross), and weekly Wednesday/Friday fasts. `getTodayFastStatus()` returns the current fast label, strictness, rules, and progress. Home screen widget (below Canonical Hours) shows the current fast with a progress bar and taps through to the full screen. The full `/fasting` screen shows: today's hero card with rules + progress bar, Pascha date with countdown, annual one-day fasts list, and all yearly fasting periods as expandable accordion cards with strictness bars and date ranges. Calendar tab also shows a fasting banner below the month grid.
 - **Canonical Hours** (`lib/canonicalHours.ts`, `app/hours.tsx`): Full Orthodox Divine Office — 7 canonical hours (Midnight Office, Matins, First, Third, Sixth, Ninth Hour, Vespers) each with name, Greek name, time range, accent color, scripture verse, full liturgical prayer text in elevated English. Live home screen widget auto-detects the current hour (updates every 60s), shows the hour name, subtitle, Greek name, live clock, and short prayer snippet. Taps through to `app/hours.tsx` — a full-screen prayer reader with a horizontal hour selector strip, hero card with scripture + intention, full prayer text, prev/next navigation, share button.
 - **AI Spiritual Companion** (`app/companion.tsx`): Full-screen chat with Seraphim, an Orthodox spiritual guide powered by Claude via Anthropic API. SSE streaming responses, conversation history persisted to PostgreSQL, 6 suggestion prompts on welcome screen. Entry banner on "You" tab.
 - **Compose a Prayer** (`app/intention.tsx`): User types a personal prayer intention → Claude composes a formal Orthodox prayer in liturgical English (SSE streamed). Prayer can be saved to AsyncStorage bookmarks and shared via native Share. 6 example intentions for inspiration. Saved prayers appear in Bookmarks screen under the "Prayers" tab (expandable cards with delete). Entry banner on "You" tab.
 - **Profile (You)**: Streak counter, 8 badge progress rings, "Add Your Church" modal, activity feed with tab filters
-- **Settings**: Notification toggles (Morning/Evening prayer reminders), calendar style, about — presented as modal sheet
+- **Settings** (`app/(tabs)/(you)/settings.tsx`): Reminders, calendar, Bible version, night vellum, text size and name. Sign-in with Apple, Google or email, sign out, delete account, donations, privacy and terms are screens only. No account, payment or request is behind them.
 - **Bookmarks**: Saved prayer pages + Bible verse highlights
 - **Badge System** (`lib/badges.ts`): 8 badges (Share Verses, Whole Bible, Notes, Days Fasted, Daily Prayers, App Streak, Calendar, Vespers). Each has a max threshold, color, icon, and progress tracking via AsyncStorage. Badges are earned — not auto-shown. `BadgeItem` renders a ProgressRing (SVG arc), locked/earned/progress visual states.
-- **Notifications** (`lib/notifications.ts`): Morning/Evening local notifications scheduled via `expo-notifications` using lazy dynamic import (Platform.OS !== 'web' guard). Settings persist to AsyncStorage.
+- **Notifications** (`lib/notifications.ts`): Morning, midday and evening local notifications, each opening its rule, scheduled via `expo-notifications` using lazy dynamic import (Platform.OS !== 'web' guard). Settings persist to AsyncStorage.
 
-## Tab Bar Icons (MaterialCommunityIcons)
-| Tab | Icon (focused) | Icon (unfocused) |
-|-----|---------------|-----------------|
-| Home | `home` | `home-outline` |
-| Prayers | `cross` | `cross` |
-| Calendar | `calendar-month` | `calendar-month-outline` |
-| Bible | `book-open-variant` | `book-open-outline` |
-| You | `account-circle` | `account-circle-outline` |
+## Tab Bar Icons (`components/ui/Icon.tsx`)
+| Tab | Icon |
+|-----|------|
+| Home | `home` |
+| Prayers | `cross` |
+| Calendar | `calendar` |
+| Bible | `book` |
+| You | `person` |
 
 ## API Server (`artifacts/api-server`)
 
@@ -128,7 +163,7 @@ Anthropic integration via `@workspace/integrations-anthropic-ai` (uses `AI_INTEG
 | `expo-audio` | SFX stubs (page flip, riffle) |
 | `@gorhom/bottom-sheet` | Installed (sheets use native Modal in Expo Go) |
 | `react-native-svg` | ProgressRing SVG arcs for badge system |
-| `expo-notifications` ~0.32.17 | Morning/evening prayer local notifications |
+| `expo-notifications` ~0.32.17 | Morning, midday and evening prayer local notifications |
 | `@anthropic-ai/sdk` ^0.78.0 | Claude AI via Replit AI Integrations proxy |
 | `p-limit` ^7.3.0 | Concurrency limiting for batch processing |
 | `p-retry` ^7.1.1 | Retry logic for batch processing |
