@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getBookById } from '@/lib/bible-structure';
 
 export type BibleVerse = {
   verse: number;
@@ -17,13 +18,26 @@ export type BibleChapter = {
  * E.g.: '1john' → '1+john', '2samuel' → '2+samuel', 'genesis' → 'genesis'
  */
 function toApiBookId(bookId: string): string {
+  if (bookId === 'songofsolomon') return 'song+of+solomon';
   return bookId.replace(/^(\d)/, '$1+');
+}
+
+const CHAPTER_MISSING = 'ChapterMissing';
+
+/** True when the translation does not contain the chapter, rather than the request failing. */
+export function isChapterMissing(error: unknown): boolean {
+  return error instanceof Error && error.name === CHAPTER_MISSING;
+}
+
+/** An earlier version of the app stored only verse 1 of the books that have one chapter. */
+function isPartialChapter(chapter: BibleChapter): boolean {
+  return getBookById(chapter.bookId)?.chapters === 1 && chapter.verses.length <= 1;
 }
 
 /**
  * Fetch a chapter from the Bible API with caching.
  * Cache key: rpb:bible:{bookId}:{chapter}
- * If cache miss, fetches from https://bible-api.com/{apiBookId}+{chapter}?translation=kjv
+ * If cache miss, fetches the King James text from https://bible-api.com
  */
 export async function fetchChapter(bookId: string, chapter: number): Promise<BibleChapter> {
   const cacheKey = `rpb:bible:${bookId}:${chapter}`;
@@ -31,17 +45,24 @@ export async function fetchChapter(bookId: string, chapter: number): Promise<Bib
   try {
     const cached = await AsyncStorage.getItem(cacheKey);
     if (cached) {
-      return JSON.parse(cached);
+      const stored: BibleChapter = JSON.parse(cached);
+      if (!isPartialChapter(stored)) return stored;
     }
   } catch (err) {
     console.warn(`Failed to read cache for ${cacheKey}:`, err);
   }
 
   const apiBookId = toApiBookId(bookId);
-  const url = `https://bible-api.com/${apiBookId}+${chapter}?translation=kjv`;
+  // Without this flag "jude 1" means verse 1 of Jude, because the book has one chapter.
+  const url = `https://bible-api.com/${apiBookId}+${chapter}?translation=kjv&single_chapter_book_matching=indifferent`;
 
   try {
     const response = await fetch(url);
+    if (response.status === 404) {
+      const missing = new Error('This chapter is not in the translation.');
+      missing.name = CHAPTER_MISSING;
+      throw missing;
+    }
     if (!response.ok) {
       throw new Error(`API returned status ${response.status}`);
     }
@@ -66,6 +87,7 @@ export async function fetchChapter(bookId: string, chapter: number): Promise<Bib
 
     return bibleChapter;
   } catch (err) {
+    if (isChapterMissing(err)) throw err;
     throw new Error(`Failed to fetch chapter: ${err instanceof Error ? err.message : String(err)}`);
   }
 }

@@ -192,5 +192,17 @@ export function getSectionForBook(bookId: string): BibleSection | undefined {
 
 export function formatReference(bookId: string, chapter: number): string {
   const book = getBookById(bookId);
-  return book ? `${book.name} ${chapter}` : `${bookId} ${chapter}`;
+  if (!book) return `${bookId} ${chapter}`;
+  return `${bookId === 'psalms' ? 'Psalm' : book.name} ${chapter}`;
+}
+
+/** Finds a book by the name a reference uses, such as "Acts" for Acts of the Apostles. */
+export function findBookByName(name: string): BibleBook | undefined {
+  const wanted = name.trim().toLowerCase();
+  if (!wanted) return undefined;
+  const books = getAllBooks();
+  return (
+    books.find((b) => b.name.toLowerCase() === wanted || b.abbr.toLowerCase() === wanted) ??
+    books.find((b) => b.name.toLowerCase().startsWith(`${wanted} `))
+  );
 }
