@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Image, Pressable, Share, Text, View } from "react-native";
 import { router } from "expo-router";
+import { VerseQuote } from "@/components/bible/VerseQuote";
 import { BadgeItem } from "@/components/ui/BadgeItem";
 import { IconRow, RowCard } from "@/components/ui/IconRow";
 import {
@@ -118,10 +119,7 @@ function HourAndFast({
           );
         })}
       </View>
-      <Text style={{ fontFamily: fonts.italic, fontSize: 19, lineHeight: 28, color: C.ink, marginTop: 8 }}>
-        “{hour.verse}”
-      </Text>
-      <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: C.ink2, marginTop: 2 }}>{hour.verseRef}</Text>
+      <VerseQuote passage={hour.passage} words={hour.verse} reference={hour.verseRef} style={{ marginTop: 8 }} />
       <Pressable onPress={() => router.push(`/hours?id=${hour.id}` as never)} style={{ minHeight: 44, justifyContent: "center" }}>
         <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 18 }}>Pray {hour.name} ›</Text>
       </Pressable>

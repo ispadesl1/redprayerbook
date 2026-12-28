@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { VerseQuote } from "@/components/bible/VerseQuote";
 import { ServiceConnect } from "@/components/ServiceConnect";
 import { usePalette } from "@/hooks/usePalette";
 import { savePrayerIntention } from "@/lib/db";
@@ -303,9 +304,15 @@ export default function IntentionScreen() {
             <Text style={{ color: C.rubric, fontFamily: fonts.semibold, fontSize: 20, textAlign: "center" }}>
               Composing your prayer…
             </Text>
-            <Text style={{ color: C.ink2, fontFamily: fonts.italic, fontSize: 17, textAlign: "center", marginTop: spacing.s, lineHeight: 26 }}>
-              "Ask, and it will be given to you; seek, and you will find." — Matthew 7:7
-            </Text>
+            <VerseQuote
+              passage="Matt 7.7"
+              words="Ask, and it will be given to you; seek, and you will find."
+              reference="Matthew 7:7"
+              size={17}
+              color={C.ink2}
+              centered
+              style={{ marginTop: spacing.s }}
+            />
           </View>
         )}
 

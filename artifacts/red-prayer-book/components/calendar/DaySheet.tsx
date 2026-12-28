@@ -1,9 +1,15 @@
+import { useDeferredValue } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
+import { Scripture } from "@/components/bible/Scripture";
+import { useBibleVersion } from "@/components/bible/VersionSheet";
 import { FadeInBlock, SmallCaps } from "@/components/ui/manuscript";
 import { usePalette } from "@/hooks/usePalette";
-import { dayNotes, dayTitle, fastLines, MONTHS, WEEKDAYS, type LiturgicalDay } from "@/lib/calendar";
+import { isKept } from "@/lib/bible-text";
+import { dayNotes, dayTitle, fastLines, MONTHS, WEEKDAYS, type LiturgicalDay, type Reading } from "@/lib/calendar";
+import { namesVerses } from "@/lib/passages";
 import { localYmd, type CalendarStyle } from "@/lib/prefs";
+import { readingIn } from "@/lib/readings";
 import { fonts } from "@/theme/typography";
 
 type Props = {
@@ -18,6 +24,8 @@ type Props = {
 
 export function DayEntry({ date, style, day, loading, failed, textFailed, onRetry }: Props) {
   const C = usePalette();
+  const chosen = useBibleVersion();
+  const kept = isKept(chosen);
   const heading = day ? dayTitle(day) : "";
   const notes = day ? dayNotes(day) : "";
   const fast = day ? fastLines(day) : null;
@@ -71,18 +79,17 @@ export function DayEntry({ date, style, day, loading, failed, textFailed, onRetr
                     <SmallCaps size={15}>
                       {reading.source} · {reading.display}
                     </SmallCaps>
-                    {reading.verses.length > 0 ? (
-                      <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 26, color: C.ink, marginTop: 4 }}>
-                        {reading.verses.map((verse) => verse.content).join(" ")}
-                      </Text>
-                    ) : (
-                      <View style={{ minHeight: 26 }} />
-                    )}
+                    <ReadingBody reading={reading} />
                   </View>
                 ))
               )}
             </View>
-            {textFailed ? (
+            {kept && day.readings.length > 0 ? (
+              <Text style={{ fontFamily: fonts.italic, color: C.ink2, fontSize: 16, marginTop: 8 }}>
+                The text of the readings is from the {chosen.name}.
+              </Text>
+            ) : null}
+            {textFailed && day.readings.some((reading) => reading.verses.length === 0 && !(kept && namesVerses(reading.shortDisplay))) ? (
               <Text style={{ fontFamily: fonts.italic, color: C.ink2, fontSize: 16, marginTop: 8 }}>
                 The reading text could not be loaded.
               </Text>
@@ -111,6 +118,23 @@ export function DayEntry({ date, style, day, loading, failed, textFailed, onRetr
         ) : null}
       </View>
     </FadeInBlock>
+  );
+}
+
+/**
+ * The text of one reading. Some days have readings from fifteen books, and each book is unpacked the
+ * first time. That waits until the day itself is on the page, so that a tap on the month is answered at once.
+ */
+function ReadingBody({ reading }: { reading: Reading }) {
+  const C = usePalette();
+  const chosen = useBibleVersion();
+  const version = useDeferredValue(chosen, isKept(chosen) ? null : chosen);
+  const text = version ? readingIn(version, reading) : null;
+  if (!text?.verses.length) return <View style={{ minHeight: 26 }} />;
+  return (
+    <Scripture version={text.version} size={17} color={C.ink} leading={1.53} style={{ marginTop: 4 }}>
+      {text.verses.map((verse) => verse.text).join(" ")}
+    </Scripture>
   );
 }
 

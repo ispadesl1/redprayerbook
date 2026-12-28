@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { useBibleVersion } from "@/components/bible/VersionSheet";
 import { DayReadings } from "@/components/readings/DayReadings";
 import { WeekStrip } from "@/components/readings/WeekStrip";
 import { CapsuleButton, Pill, Segmented } from "@/components/ui/capsule";
@@ -13,7 +14,7 @@ import { useToday } from "@/hooks/useToday";
 import { dayTitle, fastSummary, formatCivilDate, type LiturgicalDay } from "@/lib/calendar";
 import { goBackOr, placeFrom } from "@/lib/navigation";
 import { localYmd, usePrefs, type CalendarStyle } from "@/lib/prefs";
-import { CALENDAR_NAMES, churchDate, dateFromYmd, dayNames, firstReading, otherCalendar, readingText, weekOf } from "@/lib/readings";
+import { CALENDAR_NAMES, churchDate, dateFromYmd, dayNames, firstReading, numbered, otherCalendar, readingIn, weekOf } from "@/lib/readings";
 import { rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
 
@@ -30,6 +31,7 @@ export default function ReadingsScreen() {
   const ymd = localYmd(date);
   const style = usePrefs((state) => state.calendarStyle);
   const setStyle = usePrefs((state) => state.setCalendarStyle);
+  const version = useBibleVersion();
   const [sizing, setSizing] = useState(false);
 
   const week = weekOf(date);
@@ -46,7 +48,7 @@ export default function ReadingsScreen() {
   const failed = dayQuery.isError && !dayQuery.data;
   const listsReadings = day !== undefined && day.readings.length > 0;
   const first = day?.readings[firstReading(day)];
-  const sample = first ? readingText(first) : "";
+  const sample = first ? readingIn(version, first) : null;
 
   const header = (
     <View style={{ gap: 7 }}>
@@ -110,7 +112,13 @@ export default function ReadingsScreen() {
         )}
       </ScreenScroll>
       <CapsuleButton label="Return to the day’s prayers" height={48} size={17} onPress={() => router.push("/rule?from=readings" as never)} />
-      <TextSizeSheet open={sizing} onClose={() => setSizing(false)} sample={sample || "The readings of the day."} base={16} />
+      <TextSizeSheet
+        open={sizing}
+        onClose={() => setSizing(false)}
+        sample={sample?.verses.length ? numbered(sample.verses) : "The readings of the day."}
+        version={sample?.version}
+        base={16}
+      />
     </VellumScreen>
   );
 }

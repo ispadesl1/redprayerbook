@@ -10,6 +10,8 @@ export type CanonicalHour = {
   accentColor: string;
   verse: string;
   verseRef: string;
+  /** The same verse with the numbers of the Septuagint, for the Bibles kept in the app. */
+  passage: string;
   shortPrayer: string;
   fullPrayer: string;
   intention: string;
@@ -28,6 +30,7 @@ export const CANONICAL_HOURS: CanonicalHour[] = [
     accentColor: "#4A2C4E",
     verse: "At midnight I rise to give thanks to You because of Your righteous judgments.",
     verseRef: "Psalm 118:62",
+    passage: "Ps 118.62",
     shortPrayer: "Behold, the Bridegroom cometh at midnight, and blessed is the servant whom He shall find watching.",
     intention: "Vigil & watchfulness of soul",
     fullPrayer: `O Lord, our God, Who hast no evening, no night, no sleep, and no slumber — Who art the Keeper of Israel and Watcher over all creation — we rise in the stillness of night to offer Thee the sacrifice of praise.
@@ -54,6 +57,7 @@ Amen.`,
     accentColor: "#C97A24",
     verse: "In the morning Thou hearest my voice; in the morning I plead my case to Thee, and I watch.",
     verseRef: "Psalm 5:3",
+    passage: "Ps 5.4",
     shortPrayer: "Glory to God in the highest, and on earth peace, goodwill toward men.",
     intention: "Praise & new beginnings",
     fullPrayer: `O Lord, our God, Who hast brought us from the depths of night unto the light of a new morning — glory to Thee! Thou Who art the True Light, the Sun of Righteousness, Who shinest upon all creation with the rays of Thy divine mercy.
@@ -80,6 +84,7 @@ Amen.`,
     accentColor: "#D4AF37",
     verse: "Let the words of my mouth and the meditation of my heart be acceptable in Thy sight, O Lord, my strength and my Redeemer.",
     verseRef: "Psalm 18:14",
+    passage: "Ps 18.15",
     shortPrayer: "In the morning, O Lord, hear my voice. In the morning I will stand before Thee and keep watch.",
     intention: "Dedicating the day's work to God",
     fullPrayer: `O Christ our God, Who at this first hour didst appear to Thy disciples after Thy holy Resurrection — to Thee, the Eternal Light, we now commit this day and all its labor.
@@ -106,6 +111,7 @@ Amen.`,
     accentColor: "#E39C3D",
     verse: "Create in me a clean heart, O God, and renew a right spirit within me.",
     verseRef: "Psalm 50:10",
+    passage: "Ps 50.12",
     shortPrayer: "O Lord, Who at the Third Hour didst send down the All-Holy Spirit upon Thine apostles — take Him not from us, but renew Him in us.",
     intention: "Invoking the Holy Spirit's presence",
     fullPrayer: `O Lord Jesus Christ, our God — Who at this Third Hour didst send down from the Father the All-Holy, Life-creating Spirit upon Thine holy Apostles in the upper room in Jerusalem — we, unworthy as we are, implore Thee: send down the same Spirit upon us.
@@ -132,6 +138,7 @@ Amen.`,
     accentColor: "#8B0E1A",
     verse: "He was wounded for our transgressions; He was bruised for our iniquities. The chastisement of our peace was upon Him.",
     verseRef: "Isaiah 53:5",
+    passage: "Isa 53.5",
     shortPrayer: "O Lord Jesus Christ, crucified for us at the sixth hour — bow down Thine ear and save us.",
     intention: "The Crucifixion & redemptive suffering",
     fullPrayer: `O Lord Jesus Christ, our God — Who at this Sixth Hour, for our salvation, didst willingly ascend the holy and life-giving Cross — we bow before the immensity of Thy love.
@@ -158,6 +165,7 @@ Amen.`,
     accentColor: "#276A3D",
     verse: "Father, into Thy hands I commend my spirit.",
     verseRef: "Luke 23:46",
+    passage: "Luke 23.46",
     shortPrayer: "O Thou Who at the Ninth Hour didst taste death in the flesh for our sake — mortify the passions of our flesh and save us.",
     intention: "Evening surrender & committing the day to God",
     fullPrayer: `O Lord Jesus Christ, our God — Who at this Ninth Hour, having accomplished all things that were written of Thee, didst bow Thy head upon the Cross and commit Thy spirit into the hands of God Thy Father — into those same hands we now commend ourselves and all that belongs to us.
@@ -184,6 +192,7 @@ Amen.`,
     accentColor: "#4A2C4E",
     verse: "Let my prayer arise as incense before Thee; the lifting up of my hands as the evening sacrifice.",
     verseRef: "Psalm 140:2",
+    passage: "Ps 140.2",
     shortPrayer: "O Gladsome Light of the holy glory of the immortal, heavenly, holy blessed Father — O Jesus Christ!",
     intention: "Gratitude for the day & evening rest",
     fullPrayer: `O Gladsome Light of the holy glory of the immortal Father — heavenly, holy, blessed Jesus Christ! Now that we have come to the setting of the sun, and behold the light of evening, we praise God: Father, Son, and Holy Spirit.
