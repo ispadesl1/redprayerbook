@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Clipboard, Platform, Share, Text } from "react-native";
 import { CapsuleButton } from "@/components/ui/capsule";
-import { Card } from "@/components/ui/cards";
+import { Card, NOT_SAVED, Notice } from "@/components/ui/cards";
 import { Sheet } from "@/components/ui/Sheet";
 import { useBibleVersion } from "@/components/bible/VersionSheet";
 import { usePalette } from "@/hooks/usePalette";
@@ -23,15 +23,28 @@ export function VerseSheet({
   reference: string;
   text: string;
   highlighted: boolean;
-  onHighlight: () => void;
+  /** Answers whether the change was stored. */
+  onHighlight: () => Promise<boolean>;
   onClose: () => void;
 }) {
   const C = usePalette();
   const version = useBibleVersion();
   const [copied, setCopied] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const close = () => {
     setCopied(false);
+    setProblem(null);
     onClose();
+  };
+  const storing = useRef(false);
+  const highlight = async () => {
+    // A second tap would undo the first before the sheet has left.
+    if (storing.current) return;
+    storing.current = true;
+    const stored = await onHighlight();
+    storing.current = false;
+    if (stored) close();
+    else setProblem(NOT_SAVED);
   };
   return (
     <Sheet open={open} onClose={close} title={reference}>
@@ -42,10 +55,7 @@ export function VerseSheet({
         label={highlighted ? "Remove highlight" : "Highlight"}
         height={48}
         size={17}
-        onPress={() => {
-          onHighlight();
-          close();
-        }}
+        onPress={() => void highlight()}
       />
       <CapsuleButton
         label={copied ? "Copied" : "Copy"}
@@ -71,6 +81,7 @@ export function VerseSheet({
           }}
         />
       ) : null}
+      {problem ? <Notice>{problem}</Notice> : null}
     </Sheet>
   );
 }

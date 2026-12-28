@@ -104,17 +104,21 @@ export function ChapterText({
     setActing(true);
   };
 
-  const toggleHighlight = async () => {
+  /** Answers whether the change was stored. When it was not, the verse goes back to how it was. */
+  const toggleHighlight = async (): Promise<boolean> => {
     const { verse } = held;
-    const next = new Set(marked);
-    if (next.delete(verse)) {
-      setMarked(next);
-      await removeHighlight(book.id, chapter, verse);
-      return;
+    const adding = !marked.has(verse);
+    const show = (on: boolean) => setMarked((now) => new Set(on ? [...now, verse] : [...now].filter((item) => item !== verse)));
+    show(adding);
+    try {
+      if (adding) await addHighlight(book.id, chapter, verse, C.highlight, book.name);
+      else await removeHighlight(book.id, chapter, verse);
+    } catch {
+      show(!adding);
+      return false;
     }
-    setMarked(next.add(verse));
-    await addHighlight(book.id, chapter, verse, C.highlight, book.name);
-    await incrementBadge("share_verses");
+    if (adding) incrementBadge("share_verses").catch(() => {});
+    return true;
   };
 
   return (
@@ -174,7 +178,7 @@ export function ChapterText({
         reference={`${reference}:${held.verse}`}
         text={held.text}
         highlighted={marked.has(held.verse)}
-        onHighlight={() => void toggleHighlight()}
+        onHighlight={toggleHighlight}
         onClose={() => setActing(false)}
       />
     </>
