@@ -75,7 +75,7 @@ artifacts/red-prayer-book/
 │   └── ui/
 │       ├── VellumScreen.tsx         # Reading column, safe areas, top bar and title of the capsule screens
 │       ├── capsule.tsx              # CapsuleButton, Pill, CircleButton, Segmented, Switch
-│       ├── cards.tsx                # Card, CardRule, Eyebrow, SavedNote, EmptyCard
+│       ├── cards.tsx                # Card, CardRule, Eyebrow, SavedNote, Notice, EmptyCard
 │       ├── Sheet.tsx                # Bottom sheet and centered dialog over a dimmed page
 │       ├── IconRow.tsx, ChoiceRow.tsx  # Rows inside cards
 │       ├── TabDock.tsx, UndoToast.tsx, SearchField.tsx, TextSizeSheet.tsx, Icon.tsx
@@ -129,7 +129,7 @@ artifacts/red-prayer-book/
 - **Settings** (`app/(tabs)/(you)/settings.tsx`): Reminders, calendar, Bible version, night vellum, text size and name. Sign-in with Apple, Google or email, sign out, delete account, donations, privacy and terms are screens only. No account, payment or request is behind them.
 - **Bookmarks**: Saved prayer pages + Bible verse highlights
 - **Badge System** (`lib/badges.ts`): 8 badges (Share Verses, Whole Bible, Notes, Days Fasted, Daily Prayers, App Streak, Calendar, Vespers). Each has a max threshold, color, icon, and progress tracking via AsyncStorage. Badges are earned — not auto-shown. `BadgeItem` renders a ProgressRing (SVG arc), locked/earned/progress visual states.
-- **Notifications** (`lib/notifications.ts`): Morning, midday and evening local notifications, each opening its rule, scheduled via `expo-notifications` using lazy dynamic import (Platform.OS !== 'web' guard). Settings persist to AsyncStorage.
+- **Notifications** (`lib/notifications.ts`): Morning, midday and evening local notifications, scheduled via `expo-notifications` using lazy dynamic import (Platform.OS !== 'web' guard). A tapped reminder opens its rule, also when the tap starts the app (`hooks/useReminderTaps.ts`). Settings persist to AsyncStorage.
 
 ## Tab Bar Icons (`components/ui/Icon.tsx`)
 | Tab | Icon |
