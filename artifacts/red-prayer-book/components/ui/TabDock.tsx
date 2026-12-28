@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { Text, View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { PressableScale } from "@/components/ui/PressableScale";
@@ -38,6 +38,8 @@ export function pressTab({ state, navigation, tabs }: TabProps, index: number) {
 export function TabDock({ state, navigation, insets, tabs }: Omit<BottomTabBarProps, "descriptors"> & { tabs: TabItem[] }) {
   const C = usePalette();
   const reportHeight = useContext(BottomTabBarHeightCallbackContext);
+  const { width, fontScale } = useWindowDimensions();
+  const tight = width < 360 * fontScale;
   return (
     <View
       onLayout={(event) => reportHeight?.(event.nativeEvent.layout.height)}
@@ -47,7 +49,7 @@ export function TabDock({ state, navigation, insets, tabs }: Omit<BottomTabBarPr
         right: 0,
         bottom: 0,
         paddingTop: DOCK_TOP,
-        paddingHorizontal: 16,
+        paddingHorizontal: tight ? 12 : 16,
         paddingBottom: Math.max(insets.bottom, 12),
         backgroundColor: C.paper,
       }}
@@ -94,8 +96,9 @@ export function TabDock({ state, navigation, insets, tabs }: Omit<BottomTabBarPr
               <Icon name={tab.icon} color={color} />
               <Text
                 numberOfLines={1}
+                adjustsFontSizeToFit
                 maxFontSizeMultiplier={1.6}
-                style={[face(selected ? "semibold" : "medium", 10, color), { letterSpacing: 0.7, textTransform: "uppercase" }]}
+                style={[face(selected ? "semibold" : "medium", 10, color), { letterSpacing: tight ? 0 : 0.7, textTransform: "uppercase" }]}
               >
                 {tab.label}
               </Text>

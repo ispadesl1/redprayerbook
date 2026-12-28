@@ -11,6 +11,9 @@ import { usePalette } from "@/hooks/usePalette";
 import { hitTarget, layout, rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
 
+/** The margin on each side of the reading column. */
+export const SCREEN_SIDE = 20;
+
 /** Space to leave under the last control of a screen that has no tab dock. */
 export function useHomeInset(): number {
   const insets = useSafeAreaInsets();
@@ -37,7 +40,7 @@ export function useRoomForFixedHeader(): boolean {
 export function VellumScreen({
   children,
   bottom,
-  side = 20,
+  side = SCREEN_SIDE,
   gap = 0,
 }: {
   children: ReactNode;
@@ -59,7 +62,7 @@ export function VellumScreen({
 
 /** Scrolls between fixed controls. It reaches the screen edges so focus rings are not cut off. */
 export function ScreenScroll({
-  side = 20,
+  side = SCREEN_SIDE,
   contentContainerStyle,
   style,
   ref,

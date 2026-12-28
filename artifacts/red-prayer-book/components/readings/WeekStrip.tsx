@@ -1,12 +1,19 @@
-import { Text, View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { PressableScale } from "@/components/ui/PressableScale";
+import { SCREEN_SIDE } from "@/components/ui/VellumScreen";
 import { usePalette } from "@/hooks/usePalette";
 import { MONTHS, WEEKDAYS } from "@/lib/calendar";
 import { localYmd } from "@/lib/prefs";
-import { rounded } from "@/theme/spacing";
+import { hitTarget, rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
 
-/** One week, Monday first. A dot marks each day that has a feast on the chosen calendar. */
+const BORDER = 1;
+const WEEK_WIDTH = 7 * hitTarget + BORDER * 2;
+
+/**
+ * One week, Monday first. A dot marks each day that has a feast on the chosen calendar. On the
+ * narrowest phones it uses some of the side margins, so that every day keeps a full touch target.
+ */
 export function WeekStrip({
   days,
   selected,
@@ -21,13 +28,17 @@ export function WeekStrip({
   onSelect: (date: Date) => void;
 }) {
   const C = usePalette();
+  const { width } = useWindowDimensions();
+  const spare = (width - SCREEN_SIDE * 2 - WEEK_WIDTH) / 2;
   return (
     <View
       style={{
         flexDirection: "row",
-        padding: 3,
+        paddingVertical: 3,
+        paddingHorizontal: Math.max(0, Math.min(3, spare)),
+        marginHorizontal: Math.min(0, spare),
         borderRadius: rounded.capsule,
-        borderWidth: 1,
+        borderWidth: BORDER,
         borderColor: C.rule,
         backgroundColor: C.paper2,
       }}
