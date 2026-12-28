@@ -72,7 +72,7 @@ function NoteEditor({ id }: { id: string }) {
   const unboxed = Platform.OS === "web" ? ({ outlineStyle: "none", caretColor: C.rubric } as object) : null;
 
   return (
-    <VellumScreen bottom={keyboard > 0 ? keyboard + 12 : home} gap={12}>
+    <VellumScreen bottom={keyboard > 0 ? Math.max(home, keyboard + 12) : home} gap={12}>
       <TopBar back="Things on my mind" onBack={leave}>
         <Pill
           label="Done"
