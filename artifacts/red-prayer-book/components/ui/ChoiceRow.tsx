@@ -1,10 +1,13 @@
-import { Text, View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { Icon } from "@/components/ui/Icon";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { onSpaceKey } from "@/components/ui/manuscript";
 import { usePalette } from "@/hooks/usePalette";
 import { rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
+
+/** A badge stops growing here, because the title beside it says the same in full. */
+const BADGE_TEXT_MAX = 1.3;
 
 /** One choice in a sheet's list. The chosen one has a check. */
 export function ChoiceRow({
@@ -23,6 +26,7 @@ export function ChoiceRow({
   accessibilityLabel?: string;
 }) {
   const C = usePalette();
+  const { fontScale } = useWindowDimensions();
   return (
     <PressableScale
       accessibilityRole="radio"
@@ -36,7 +40,8 @@ export function ChoiceRow({
       {badge ? (
         <View
           style={{
-            minWidth: 58,
+            // One width for every badge, so that the titles beside them line up.
+            minWidth: 58 * Math.min(Math.max(1, fontScale), BADGE_TEXT_MAX),
             minHeight: 32,
             alignItems: "center",
             justifyContent: "center",
@@ -45,7 +50,9 @@ export function ChoiceRow({
             backgroundColor: selected ? C.rubric : C.paper2,
           }}
         >
-          <Text style={face("semibold", 12, selected ? C.onRubric : C.rubric)}>{badge}</Text>
+          <Text maxFontSizeMultiplier={BADGE_TEXT_MAX} style={face("semibold", 12, selected ? C.onRubric : C.rubric)}>
+            {badge}
+          </Text>
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 1 }}>

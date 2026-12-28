@@ -3,19 +3,21 @@ import { Alert, Pressable, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { ManuscriptScroll, StackBar, TocRow } from "@/components/ui/manuscript";
 import { usePalette } from "@/hooks/usePalette";
-import { getBookById } from "@/lib/bible-structure";
+import { formatReference, formatVerse, getBookById } from "@/lib/bible-structure";
+import { bookIn } from "@/lib/bible-text";
+import { getBibleVersion, referenceIn } from "@/lib/bible-versions";
 import {
   deletePrayerIntention,
   listHighlights,
   listPrayerBookmarks,
   listPrayerIntentions,
   removePrayerBookmark,
+  type Highlight,
   type PrayerBookmark,
   type PrayerIntention,
 } from "@/lib/db";
 import { fonts } from "@/theme/typography";
 
-type Highlight = { id: string; book: string; chapter: number; verse: number; color: string };
 const TABS = ["Prayers", "Highlights", "Composed"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -34,7 +36,7 @@ export default function Bookmarks() {
       listPrayerIntentions(),
     ]);
     setPrayers(saved);
-    setHighlights(marks as Highlight[]);
+    setHighlights(marks);
     setIntentions(composed);
   }, []);
 
@@ -106,10 +108,11 @@ export default function Bookmarks() {
         {tab === "Highlights" && highlights.length === 0 ? <Empty label="No verses highlighted yet." /> : null}
         {tab === "Highlights"
           ? highlights.map((item) => {
-              const book = getBookById(item.book);
+              const version = getBibleVersion(item.version);
+              const book = bookIn(version, item.book) ?? getBookById(item.book) ?? { id: item.book, name: item.book };
               return (
                 <Text key={item.id} style={{ fontFamily: fonts.regular, fontSize: 18, color: C.ink, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.rule }}>
-                  {book?.name ?? item.book} {item.chapter}:{item.verse}
+                  {referenceIn(version, formatVerse(formatReference(book, item.chapter), item.verse))}
                 </Text>
               );
             })

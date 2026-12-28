@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { FlatList, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
+import { Scripture } from "@/components/bible/Scripture";
 import { Pill, Segmented } from "@/components/ui/capsule";
 import { CardRule, EmptyCard, Eyebrow, NOT_SAVED, Notice } from "@/components/ui/cards";
 import { Icon } from "@/components/ui/Icon";
@@ -10,8 +11,10 @@ import { SCREEN_SIDE, ScreenTitle, TopBar, VellumScreen, useDockInset, useRoomFo
 import { usePalette } from "@/hooks/usePalette";
 import { useToday } from "@/hooks/useToday";
 import { announce } from "@/lib/announce";
+import { DEFAULT_BIBLE_VERSION, getBibleVersion } from "@/lib/bible-versions";
 import { clearHistory, flushHistory, loadHistory, restoreHistory, useHistory, type HistoryEntry } from "@/lib/history";
 import { goBackOr } from "@/lib/navigation";
+import { usePrefs } from "@/lib/prefs";
 import { dayLabel, timeLabel } from "@/lib/when";
 import { rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
@@ -151,8 +154,15 @@ export default function HistoryScreen() {
 
 function EntryRow({ entry, when, first, last }: { entry: HistoryEntry; when: string; first: boolean; last: boolean }) {
   const C = usePalette();
+  const setVersion = usePrefs((state) => state.setBibleVersion);
+  const version = getBibleVersion(entry.version ?? DEFAULT_BIBLE_VERSION);
   const top = first ? rounded.card : 0;
   const base = last ? rounded.card : 0;
+  const open = () => {
+    // The numbers of a verse are those of the Bible it was read in.
+    if (entry.href.startsWith("/bible/")) setVersion(version.id);
+    router.push(entry.href as never);
+  };
   return (
     <View
       style={{
@@ -174,7 +184,7 @@ function EntryRow({ entry, when, first, last }: { entry: HistoryEntry; when: str
     >
       {first ? null : <CardRule />}
       <PressableScale
-        onPress={() => router.push(entry.href as never)}
+        onPress={open}
         accessibilityLabel={`${entry.title}. ${entry.detail}. ${when}`}
         style={{ minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 }}
       >
@@ -183,7 +193,13 @@ function EntryRow({ entry, when, first, last }: { entry: HistoryEntry; when: str
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={face("medium", 17, C.ink, 1.15)}>{entry.title}</Text>
-          {entry.detail ? <Text style={face("italic", 14, C.ink2, 1.25)}>{entry.detail}</Text> : null}
+          {entry.detail.startsWith("“") ? (
+            <Scripture version={version} size={14} color={C.ink2} leading={1.25} italic>
+              {entry.detail}
+            </Scripture>
+          ) : entry.detail ? (
+            <Text style={face("italic", 14, C.ink2, 1.25)}>{entry.detail}</Text>
+          ) : null}
         </View>
         <Text style={[face("regular", 13, C.ink2), { maxWidth: 84, textAlign: "right" }]}>{when}</Text>
       </PressableScale>

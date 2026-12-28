@@ -1,3 +1,5 @@
+import { formatVerse } from "@/lib/bible-structure";
+import { DEFAULT_BIBLE_VERSION, referenceIn, type BibleVersion } from "@/lib/bible-versions";
 import { createDeviceList } from "@/lib/device-list";
 import { sectionOf } from "@/lib/rules";
 import type { Prayer } from "@/lib/prayers";
@@ -10,6 +12,8 @@ export type HistoryEntry = {
   detail: string;
   href: string;
   at: number;
+  /** The Bible a verse was read in. The first entries have none, and are from the King James Version. */
+  version?: string;
 };
 
 const LIMIT = 200;
@@ -26,7 +30,8 @@ function isEntry(value: unknown): value is HistoryEntry {
     typeof entry.title === "string" &&
     typeof entry.detail === "string" &&
     typeof entry.href === "string" &&
-    typeof entry.at === "number"
+    typeof entry.at === "number" &&
+    (entry.version === undefined || typeof entry.version === "string")
   );
 }
 
@@ -45,13 +50,15 @@ export function recordVisit(visit: Visit, instead?: string): void {
   );
 }
 
-export function verseVisit(bookId: string, chapterName: string, chapter: number, verse: number, detail: string): Visit {
+export function verseVisit(version: BibleVersion, bookId: string, chapterName: string, chapter: number, verse: string, detail: string): Visit {
+  const place = `${bookId}:${chapter}:${verse}`;
   return {
-    id: `verse:${bookId}:${chapter}:${verse}`,
+    id: version.id === DEFAULT_BIBLE_VERSION ? `verse:${place}` : `verse:${version.id}:${place}`,
     kind: "verse",
-    title: `${chapterName}:${verse}`,
+    title: referenceIn(version, formatVerse(chapterName, verse)),
     detail,
     href: `/bible/${bookId}/${chapter}?verse=${verse}`,
+    version: version.id,
   };
 }
 

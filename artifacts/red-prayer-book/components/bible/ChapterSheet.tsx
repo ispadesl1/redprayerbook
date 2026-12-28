@@ -26,7 +26,7 @@ export function ChapterSheet({
 }) {
   const C = usePalette();
   const scroll = useRef<ScrollView>(null);
-  const rowsAbove = current ? Math.floor((current - 1) / PER_ROW) - 2 : 0;
+  const rowsAbove = current ? Math.floor(book.chapters.indexOf(current) / PER_ROW) - 2 : 0;
   return (
     <Sheet open={open} onClose={onClose} title={book.name} scrollRef={scroll}>
       <View
@@ -35,14 +35,14 @@ export function ChapterSheet({
         }}
         style={{ flexDirection: "row", flexWrap: "wrap", paddingBottom: 4 }}
       >
-        {Array.from({ length: book.chapters }, (_, index) => index + 1).map((chapter) => {
+        {book.chapters.map((chapter) => {
           const on = chapter === current;
           return (
             <View key={chapter} style={{ width: `${100 / PER_ROW}%`, minHeight: CELL, alignItems: "center", justifyContent: "center" }}>
               <PressableScale
                 onPress={() => onChoose(chapter)}
                 haptic
-                accessibilityLabel={formatReference(book.id, chapter)}
+                accessibilityLabel={formatReference(book, chapter)}
                 accessibilityState={{ selected: on }}
                 {...(on ? ({ "aria-current": "page" } as object) : null)}
                 style={{

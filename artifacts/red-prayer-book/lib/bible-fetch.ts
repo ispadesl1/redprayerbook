@@ -1,25 +1,28 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { BibleVerse } from '@/lib/bible-pack';
 import { getBookById } from '@/lib/bible-structure';
 
-export type BibleVerse = {
-  verse: number;
-  text: string;
-};
-
-export type BibleChapter = {
+type StoredChapter = {
   bookId: string;
   chapter: number;
-  verses: BibleVerse[];
+  verses: { verse: number; text: string }[];
   translation: string;
+};
+
+const API_NAMES: Record<string, string> = {
+  songofsolomon: 'song+of+solomon',
+  prayerofmanasseh: 'prayer+of+manasseh',
+  prayerofazariah: 'prayer+of+azariah',
 };
 
 /**
  * Convert a bookId from bible-structure.ts to the API format.
  * E.g.: '1john' → '1+john', '2samuel' → '2+samuel', 'genesis' → 'genesis'
  */
-function toApiBookId(bookId: string): string {
-  if (bookId === 'songofsolomon') return 'song+of+solomon';
-  return bookId.replace(/^(\d)/, '$1+');
+function toApiBookId(bookId: string, chapter: number): string {
+  // The API keeps the chapters that only the Greek Esther has in a book of their own.
+  if (bookId === 'esther' && chapter > 10) return 'greek+esther';
+  return API_NAMES[bookId] ?? bookId.replace(/^(\d)/, '$1+');
 }
 
 const CHAPTER_MISSING = 'ChapterMissing';
@@ -30,7 +33,7 @@ export function isChapterMissing(error: unknown): boolean {
 }
 
 /** An earlier version of the app stored only verse 1 of the books that have one chapter. */
-function isPartialChapter(chapter: BibleChapter): boolean {
+function isPartialChapter(chapter: StoredChapter): boolean {
   return getBookById(chapter.bookId)?.chapters === 1 && chapter.verses.length <= 1;
 }
 
@@ -39,27 +42,28 @@ function flowing(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+const versesOf = (chapter: StoredChapter): BibleVerse[] =>
+  chapter.verses.map((v) => ({ verse: String(v.verse), text: flowing(v.text) }));
+
 /**
  * Fetch a chapter from the Bible API with caching.
  * Cache key: rpb:bible:{bookId}:{chapter}
  * If cache miss, fetches the King James text from https://bible-api.com
  */
-export async function fetchChapter(bookId: string, chapter: number): Promise<BibleChapter> {
+export async function fetchChapter(bookId: string, chapter: number): Promise<BibleVerse[]> {
   const cacheKey = `rpb:bible:${bookId}:${chapter}`;
 
   try {
     const cached = await AsyncStorage.getItem(cacheKey);
     if (cached) {
-      const stored: BibleChapter = JSON.parse(cached);
-      if (!isPartialChapter(stored)) {
-        return { ...stored, verses: stored.verses.map((v) => ({ ...v, text: flowing(v.text) })) };
-      }
+      const stored: StoredChapter = JSON.parse(cached);
+      if (!isPartialChapter(stored)) return versesOf(stored);
     }
   } catch (err) {
     console.warn(`Failed to read cache for ${cacheKey}:`, err);
   }
 
-  const apiBookId = toApiBookId(bookId);
+  const apiBookId = toApiBookId(bookId, chapter);
   // Without this flag "jude 1" means verse 1 of Jude, because the book has one chapter.
   const url = `https://bible-api.com/${apiBookId}+${chapter}?translation=kjv&single_chapter_book_matching=indifferent`;
 
@@ -76,7 +80,7 @@ export async function fetchChapter(bookId: string, chapter: number): Promise<Bib
 
     const data = await response.json();
 
-    const bibleChapter: BibleChapter = {
+    const fetched: StoredChapter = {
       bookId,
       chapter,
       verses: data.verses.map((v: any) => ({
@@ -87,30 +91,25 @@ export async function fetchChapter(bookId: string, chapter: number): Promise<Bib
     };
 
     try {
-      await AsyncStorage.setItem(cacheKey, JSON.stringify(bibleChapter));
+      await AsyncStorage.setItem(cacheKey, JSON.stringify(fetched));
     } catch (err) {
       console.warn(`Failed to cache chapter:`, err);
     }
 
-    return bibleChapter;
+    return versesOf(fetched);
   } catch (err) {
     if (isChapterMissing(err)) throw err;
     throw new Error(`Failed to fetch chapter: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
-export type SearchResult = {
-  bookId: string;
-  chapter: number;
-  verse: number;
-  text: string;
-};
+export type SearchResult = BibleVerse & { bookId: string; chapter: number };
 
 /**
  * Search all cached Bible chapters for verses containing the given keyword.
  * Only searches chapters that have already been fetched and cached.
  */
-export async function searchBibleCache(query: string): Promise<SearchResult[]> {
+export async function searchFetched(query: string): Promise<SearchResult[]> {
   if (!query.trim()) return [];
 
   const normalized = query.trim().toLowerCase();
@@ -125,16 +124,10 @@ export async function searchBibleCache(query: string): Promise<SearchResult[]> {
     for (const [, value] of entries) {
       if (!value) continue;
       try {
-        const chapter: BibleChapter = JSON.parse(value);
-        for (const v of chapter.verses) {
-          const text = flowing(v.text);
-          if (text.toLowerCase().includes(normalized)) {
-            results.push({
-              bookId: chapter.bookId,
-              chapter: chapter.chapter,
-              verse: v.verse,
-              text,
-            });
+        const chapter: StoredChapter = JSON.parse(value);
+        for (const v of versesOf(chapter)) {
+          if (v.text.toLowerCase().includes(normalized)) {
+            results.push({ bookId: chapter.bookId, chapter: chapter.chapter, ...v });
           }
         }
       } catch {

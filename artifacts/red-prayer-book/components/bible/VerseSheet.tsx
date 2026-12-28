@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
-import { Clipboard, Platform, Share, Text } from "react-native";
+import { Clipboard, Platform, Share } from "react-native";
+import { Scripture } from "@/components/bible/Scripture";
 import { CapsuleButton } from "@/components/ui/capsule";
 import { Card, NOT_SAVED, Notice } from "@/components/ui/cards";
 import { Sheet } from "@/components/ui/Sheet";
-import { useBibleVersion } from "@/components/bible/VersionSheet";
 import { usePalette } from "@/hooks/usePalette";
 import { announce } from "@/lib/announce";
-import { face } from "@/theme/typography";
+import type { BibleVersion } from "@/lib/bible-versions";
 
 const canShare = Platform.OS !== "web" || (typeof navigator !== "undefined" && "share" in navigator);
 
@@ -27,6 +27,7 @@ async function copyText(text: string): Promise<boolean> {
 /** What can be done with one verse. The caller keeps its text while the sheet leaves. */
 export function VerseSheet({
   open,
+  version,
   reference,
   text,
   highlighted,
@@ -34,6 +35,7 @@ export function VerseSheet({
   onClose,
 }: {
   open: boolean;
+  version: BibleVersion;
   reference: string;
   text: string;
   highlighted: boolean;
@@ -42,7 +44,6 @@ export function VerseSheet({
   onClose: () => void;
 }) {
   const C = usePalette();
-  const version = useBibleVersion();
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const close = () => {
@@ -69,7 +70,9 @@ export function VerseSheet({
   return (
     <Sheet open={open} onClose={close} title={reference}>
       <Card style={{ backgroundColor: C.paper, paddingVertical: 14, paddingHorizontal: 18 }}>
-        <Text style={face("regular", 18, C.ink, 1.4)}>{text}</Text>
+        <Scripture version={version} size={18} color={C.ink}>
+          {text}
+        </Scripture>
       </Card>
       <CapsuleButton
         label={highlighted ? "Remove highlight" : "Highlight"}

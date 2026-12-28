@@ -1,4 +1,5 @@
-import { findBookByName, type BibleBook } from "@/lib/bible-structure";
+import { findBookByName } from "@/lib/bible-structure";
+import { DEFAULT_BIBLE_VERSION, getBibleVersion } from "@/lib/bible-versions";
 import { MONTHS, dayTitle, type LiturgicalDay, type Reading } from "@/lib/calendar";
 import { recordVisit, verseVisit } from "@/lib/history";
 import { localYmd, type CalendarStyle } from "@/lib/prefs";
@@ -45,7 +46,7 @@ export function weekOf(date: Date): Date[] {
  * Where a reading begins: "Galatians 1.11-19" is Galatians, chapter 1, verse 11. Null for a
  * composite, such as "Matthew 26:2-20; John 13:3-17", which no single passage stands for.
  */
-function readingStart(reading: Reading): { name: string; book: BibleBook; chapter: number; verse: number } | null {
+function readingStart(reading: Reading): { name: string; bookId: string; chapter: number; verse: string } | null {
   const text = reading.display.trim().replace(/^\d\s?\[(\d)\]\s?Kings/, "$1 Kings");
   if (/[;,]\s*(?:\d\s?)?[A-Za-z]/.test(text)) return null;
   const match = /^((?:\d )?[A-Za-z ]+?) (\d+)(?:\.(\d+))?/.exec(text);
@@ -53,8 +54,8 @@ function readingStart(reading: Reading): { name: string; book: BibleBook; chapte
   if (!match || !book) return null;
   const versesOnly = book.chapters === 1 && match[3] === undefined;
   const chapter = versesOnly ? 1 : Number(match[2]);
-  const verse = Number((versesOnly ? match[2] : match[3]) ?? 1);
-  return chapter <= book.chapters ? { name: match[1], book, chapter, verse } : null;
+  const verse = (versesOnly ? match[2] : match[3]) ?? "1";
+  return chapter <= book.chapters ? { name: match[1], bookId: book.id, chapter, verse } : null;
 }
 
 /** The passage with its verse numbers, each kept on the same line as the word after it. */
@@ -67,7 +68,7 @@ export function recordReadingVisit(reading: Reading, ymd: string): void {
   const detail = "From the day’s readings";
   const start = readingStart(reading);
   if (start) {
-    recordVisit(verseVisit(start.book.id, `${start.name} ${start.chapter}`, start.chapter, start.verse, detail));
+    recordVisit(verseVisit(getBibleVersion(DEFAULT_BIBLE_VERSION), start.bookId, `${start.name} ${start.chapter}`, start.chapter, start.verse, detail));
     return;
   }
   recordVisit({ id: `reading:${ymd}:${reading.display}`, kind: "verse", title: reading.display, detail, href: `/readings?date=${ymd}` });

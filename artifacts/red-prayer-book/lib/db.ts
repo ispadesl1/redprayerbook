@@ -1,8 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { incrementBadge } from '@/lib/badges';
+import { DEFAULT_BIBLE_VERSION } from '@/lib/bible-versions';
 
 type Bookmark = { id: string; page_index: number; label: string | null; created_at: number };
-type Highlight = { id: string; book: string; chapter: number; verse: number; color: string; created_at: number };
+/** One verse of one Bible. */
+type VersePlace = { version: string; book: string; chapter: number; verse: string };
+export type Highlight = VersePlace & { id: string; color: string };
+/** Highlights from before there was a choice of Bibles have a number for the verse and no version. */
+type StoredHighlight = Omit<Highlight, 'version' | 'verse'> & { version?: string; verse: string | number; created_at: number };
 export type PrayerIntention = { id: string; intention: string; prayerText: string; created_at: number };
 
 export type PrayerBookmark = {
@@ -235,19 +240,29 @@ export async function listBookmarks(): Promise<{ id: string; page_index: number;
 
 // ─── Highlights ───────────────────────────────────────────────────────────────
 
-export async function addHighlight(book: string, chapter: number, verse: number, color: string, bookName?: string): Promise<void> {
-  await change<Highlight>(KEYS.highlights, (list) => [{ id: newId(), book, chapter, verse, color, created_at: Date.now() }, ...list]);
-  await recordActivity('highlight', `Highlighted ${bookName ?? book} ${chapter}:${verse}`, `highlight:${book}:${chapter}:${verse}`);
+/** King James verses keep the keys they had before there was a choice of Bibles. */
+function placeKey({ version, book, chapter, verse }: VersePlace): string {
+  return `${version === DEFAULT_BIBLE_VERSION ? '' : `${version}:`}${book}:${chapter}:${verse}`;
 }
 
-export async function removeHighlight(book: string, chapter: number, verse: number): Promise<void> {
-  await change<Highlight>(KEYS.highlights, (list) => list.filter((item) => item.book !== book || item.chapter !== chapter || item.verse !== verse));
-  await removeActivity(`highlight:${book}:${chapter}:${verse}`);
+function readHighlight({ id, version = DEFAULT_BIBLE_VERSION, book, chapter, verse, color }: StoredHighlight): Highlight {
+  return { id, version, book, chapter, verse: String(verse), color };
 }
 
-export async function listHighlights(): Promise<{ id: string; book: string; chapter: number; verse: number; color: string }[]> {
-  const list = await read<Highlight>(KEYS.highlights);
-  return list.map(({ id, book, chapter, verse, color }) => ({ id, book, chapter, verse, color }));
+/** `name` is the verse as the activity list names it. */
+export async function addHighlight(place: VersePlace, color: string, name: string): Promise<void> {
+  await change<StoredHighlight>(KEYS.highlights, (list) => [{ id: newId(), ...place, color, created_at: Date.now() }, ...list]);
+  await recordActivity('highlight', `Highlighted ${name}`, `highlight:${placeKey(place)}`);
+}
+
+export async function removeHighlight(place: VersePlace): Promise<void> {
+  const key = placeKey(place);
+  await change<StoredHighlight>(KEYS.highlights, (list) => list.filter((item) => placeKey(readHighlight(item)) !== key));
+  await removeActivity(`highlight:${key}`);
+}
+
+export async function listHighlights(): Promise<Highlight[]> {
+  return (await read<StoredHighlight>(KEYS.highlights)).map(readHighlight);
 }
 
 // ─── Prayer intentions ────────────────────────────────────────────────────────

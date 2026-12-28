@@ -4,15 +4,16 @@ import { useFocusEffect } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useAnimatedRef } from "react-native-reanimated";
 import type Animated from "react-native-reanimated";
+import { Scripture } from "@/components/bible/Scripture";
 import { VerseSheet } from "@/components/bible/VerseSheet";
-import { useBibleVersion } from "@/components/bible/VersionSheet";
 import { Pill } from "@/components/ui/capsule";
 import { ScreenScroll } from "@/components/ui/VellumScreen";
 import { useReadingSize } from "@/components/ui/TextSizeSheet";
 import { usePalette } from "@/hooks/usePalette";
 import { incrementBadge } from "@/lib/badges";
-import type { BibleVerse } from "@/lib/bible-fetch";
-import { formatReference, type BibleBook } from "@/lib/bible-structure";
+import type { BibleVerse } from "@/lib/bible-pack";
+import { formatReference, formatVerse, type BibleBook } from "@/lib/bible-structure";
+import { referenceIn, type BibleVersion } from "@/lib/bible-versions";
 import { addHighlight, listHighlights, recordBibleChapter, removeHighlight } from "@/lib/db";
 import { VISIT_MS, quoteVerse, recordVisit, verseVisit } from "@/lib/history";
 import { rounded } from "@/theme/spacing";
@@ -21,57 +22,76 @@ import { face } from "@/theme/typography";
 /** How far below the top edge a verse still counts as the one being read. */
 const READING_LINE = 24;
 
-/** The verses of one chapter. Mount it with a new `key` for each chapter. */
+/** The place of a verse, or of one with the same number when this Bible letters or joins its verses another way. */
+function indexOfVerse(verses: BibleVerse[], wanted: string | undefined): number {
+  const exact = verses.findIndex(({ verse }) => verse === wanted);
+  return exact >= 0 || !wanted ? exact : verses.findIndex(({ verse }) => parseInt(verse, 10) === parseInt(wanted, 10));
+}
+
+/** The verses of one chapter. Mount it with a new `key` for each chapter and each Bible. */
 export function ChapterText({
+  version,
   book,
   chapter,
   verses,
   target,
+  start,
+  onRead,
   onOpen,
 }: {
+  version: BibleVersion;
   book: BibleBook;
   chapter: number;
   verses: BibleVerse[];
-  /** The verse to open at. */
-  target?: number;
+  /** The verse that was asked for. It is marked, and the page opens at it unless there is a `start`. */
+  target?: string;
+  /** The verse to open at without marking it. */
+  start?: string;
+  /** Called with the verse being read as the page moves. */
+  onRead: (verse: string) => void;
   onOpen: (chapter: number) => void;
 }) {
   const C = usePalette();
   const { fontScale } = useWindowDimensions();
-  const version = useBibleVersion();
   const size = useReadingSize(18);
   const scroll = useAnimatedRef<Animated.ScrollView>();
-  const reference = formatReference(book.id, chapter);
-  const [marked, setMarked] = useState<ReadonlySet<number>>(new Set());
+  const reference = formatReference(book, chapter);
+  const before = book.chapters.filter((item) => item < chapter).pop();
+  const after = book.chapters.find((item) => item > chapter);
+  const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
   const [acting, setActing] = useState(false);
   const [held, setHeld] = useState<BibleVerse>(verses[0]);
-  const numberWidth = Math.max(16, String(verses.length).length * 8) * Math.max(1, fontScale);
+  const numberWidth = Math.max(16, ...verses.map(({ verse }) => verse.length * 8)) * Math.max(1, fontScale);
 
   const visit = useRef<{ id?: string; timer?: ReturnType<typeof setTimeout> }>({});
-  const targetIndex = verses.findIndex((verse) => verse.verse === target);
-  /** `start` is where the page opened. It is not known until the page has moved down to its verse. */
-  const place = useRef({ tops: [] as number[], y: 0, landed: false, start: targetIndex < 1 ? 0 : null });
+  const targetIndex = indexOfVerse(verses, target);
+  const startIndex = start === undefined ? targetIndex : indexOfVerse(verses, start);
+  /** `from` is where the page opened. It is not known until the page has moved down to its verse. */
+  const place = useRef({ tops: [] as number[], y: 0, landed: false, from: startIndex < 1 ? 0 : null });
 
   useEffect(() => {
     void recordBibleChapter(book.id, chapter);
   }, [book.id, chapter]);
 
+  /** The verse at the top of the page, or the one it opened at until it is moved. */
+  const verseRead = useCallback(() => {
+    const { tops, y, from } = place.current;
+    if (from === null || Math.abs(y - from) <= 8) return verses[Math.max(0, startIndex)];
+    let index = 0;
+    while (index + 1 < verses.length && tops[index + 1] <= y + READING_LINE) index += 1;
+    return verses[index];
+  }, [startIndex, verses]);
+
   /** Keeps the verse being read once the page has been still for a moment. One visit is one entry. */
   const settle = useCallback(() => {
     clearTimeout(visit.current.timer);
     visit.current.timer = setTimeout(() => {
-      const { tops, y, start } = place.current;
-      let index = Math.max(0, targetIndex);
-      if (start !== null && Math.abs(y - start) > 8) {
-        index = 0;
-        while (index + 1 < verses.length && tops[index + 1] <= y + READING_LINE) index += 1;
-      }
-      const verse = verses[index];
-      const entry = verseVisit(book.id, reference, chapter, verse.verse, quoteVerse(verse.text));
+      const { verse, text } = verseRead();
+      const entry = verseVisit(version, book.id, reference, chapter, verse, quoteVerse(text));
       recordVisit(entry, visit.current.id);
       visit.current.id = entry.id;
     }, VISIT_MS);
-  }, [book.id, chapter, reference, targetIndex, verses]);
+  }, [book.id, chapter, reference, verseRead, version]);
 
   useFocusEffect(
     useCallback(() => {
@@ -79,22 +99,23 @@ export function ChapterText({
       now.id = undefined;
       settle();
       void listHighlights().then((all) =>
-        setMarked(new Set(all.filter((item) => item.book === book.id && item.chapter === chapter).map((item) => item.verse))),
+        setMarked(new Set(all.filter((item) => item.version === version.id && item.book === book.id && item.chapter === chapter).map((item) => item.verse))),
       );
       return () => clearTimeout(now.timer);
-    }, [book.id, chapter, settle]),
+    }, [book.id, chapter, settle, version.id]),
   );
 
   const land = () => {
-    const top = place.current.tops[targetIndex];
-    if (place.current.landed || targetIndex < 1 || top === undefined) return;
+    const top = place.current.tops[startIndex];
+    if (place.current.landed || startIndex < 1 || top === undefined) return;
     place.current.landed = true;
     scroll.current?.scrollTo({ y: top, animated: false });
   };
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     place.current.y = event.nativeEvent.contentOffset.y;
-    place.current.start ??= place.current.y;
+    place.current.from ??= place.current.y;
+    onRead(verseRead().verse);
     settle();
   };
 
@@ -107,12 +128,13 @@ export function ChapterText({
   /** Answers whether the change was stored. When it was not, the verse goes back to how it was. */
   const toggleHighlight = async (): Promise<boolean> => {
     const { verse } = held;
+    const spot = { version: version.id, book: book.id, chapter, verse };
     const adding = !marked.has(verse);
     const show = (on: boolean) => setMarked((now) => new Set(on ? [...now, verse] : [...now].filter((item) => item !== verse)));
     show(adding);
     try {
-      if (adding) await addHighlight(book.id, chapter, verse, C.highlight, book.name);
-      else await removeHighlight(book.id, chapter, verse);
+      if (adding) await addHighlight(spot, C.highlight, referenceIn(version, formatVerse(reference, verse)));
+      else await removeHighlight(spot);
     } catch {
       show(!adding);
       return false;
@@ -137,7 +159,7 @@ export function ChapterText({
             onLongPress={() => act(verse)}
             onLayout={(event) => {
               place.current.tops[index] = event.nativeEvent.layout.y;
-              if (index === targetIndex) land();
+              if (index === startIndex) land();
             }}
             accessibilityHint="Hold to highlight, copy or share"
             accessibilityActions={[{ name: "act", label: "Highlight, copy or share" }]}
@@ -155,27 +177,30 @@ export function ChapterText({
               paddingHorizontal: 8,
               paddingVertical: 5,
               borderRadius: rounded.note,
-              backgroundColor: marked.has(verse.verse) ? C.highlight : verse.verse === target ? C.paper2 : "transparent",
+              backgroundColor: marked.has(verse.verse) ? C.highlight : index === targetIndex ? C.paper2 : "transparent",
             }}
           >
-            <Text style={[face("semibold", 14, C.rubric), { width: numberWidth }]}>{verse.verse}</Text>
-            <Text style={[face("regular", size, C.ink, 1.4), { flex: 1 }]}>{verse.text}</Text>
+            <Text style={[face("semibold", 14, C.rubric), { width: numberWidth }]}>{verse.verse === "0" ? "" : verse.verse}</Text>
+            <Scripture version={version} size={size} color={C.ink} italic={verse.verse === "0" && book.id === "psalms"} style={{ flex: 1 }}>
+              {verse.text}
+            </Scripture>
           </Pressable>
         ))}
         <View style={{ alignItems: "center", gap: 10, paddingTop: 14 }}>
           <Text style={[face("italic", 13, C.ink2), { textAlign: "center" }]}>
             Hold a verse to highlight, copy or share it.{"\n"}
-            {version.name}. {version.license}.
+            {version.name}. {version.credit}.
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
-            {chapter > 1 ? <Pill label={formatReference(book.id, chapter - 1)} icon="back" onPress={() => onOpen(chapter - 1)} accessibilityLabel={`Previous, ${formatReference(book.id, chapter - 1)}`} /> : null}
-            {chapter < book.chapters ? <Pill label={formatReference(book.id, chapter + 1)} iconAfter="chevronRight" onPress={() => onOpen(chapter + 1)} accessibilityLabel={`Next, ${formatReference(book.id, chapter + 1)}`} /> : null}
+            {before ? <Pill label={formatReference(book, before)} icon="back" onPress={() => onOpen(before)} accessibilityLabel={`Previous, ${formatReference(book, before)}`} /> : null}
+            {after ? <Pill label={formatReference(book, after)} iconAfter="chevronRight" onPress={() => onOpen(after)} accessibilityLabel={`Next, ${formatReference(book, after)}`} /> : null}
           </View>
         </View>
       </ScreenScroll>
       <VerseSheet
         open={acting}
-        reference={`${reference}:${held.verse}`}
+        version={version}
+        reference={formatVerse(reference, held.verse)}
         text={held.text}
         highlighted={marked.has(held.verse)}
         onHighlight={toggleHighlight}
