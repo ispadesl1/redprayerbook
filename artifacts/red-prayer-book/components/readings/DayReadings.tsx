@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { Eyebrow } from "@/components/ui/cards";
 import { PressableScale } from "@/components/ui/PressableScale";
@@ -20,13 +20,13 @@ export function DayReadings({
   day,
   ymd,
   isToday,
-  loading,
+  instead,
 }: {
   day: LiturgicalDay;
   ymd: string;
   isToday: boolean;
-  /** The month lists the readings before the day's own request brings their text. */
-  loading: boolean;
+  /** Shown where the text goes while there is none. The month lists the readings, but only the day brings their text. */
+  instead?: ReactNode;
 }) {
   const C = usePalette();
   const reduced = useReducedMotion();
@@ -129,9 +129,7 @@ export function DayReadings({
             {readingText(reading)}
           </Text>
         ) : (
-          <Text style={face("italic", 16, C.ink2)}>
-            {loading ? "Opening the reading…" : "The text of this reading is not listed for this day."}
-          </Text>
+          (instead ?? <Text style={face("italic", 16, C.ink2)}>The text of this reading is not listed for this day.</Text>)
         )}
       </View>
     </>

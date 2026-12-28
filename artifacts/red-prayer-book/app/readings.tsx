@@ -44,6 +44,7 @@ export default function ReadingsScreen() {
     );
   const day = dayQuery.data ?? listed(date);
   const failed = dayQuery.isError && !dayQuery.data;
+  const listsReadings = day !== undefined && day.readings.length > 0;
   const first = day?.readings[firstReading(day)];
   const sample = first ? readingText(first) : "";
 
@@ -70,6 +71,21 @@ export default function ReadingsScreen() {
     </View>
   );
 
+  const couldNotLoad = (
+    <EmptyCard
+      icon="alert"
+      title={listsReadings ? "The text could not be loaded" : "The day’s readings could not be loaded"}
+      body="Check your connection and try again."
+      action={{
+        label: dayQuery.isFetching ? "Trying again…" : "Try again",
+        icon: "refresh",
+        onPress: () => {
+          for (const query of [dayQuery, otherQuery, firstMonth, lastMonth]) void query.refetch();
+        },
+      }}
+    />
+  );
+
   return (
     <VellumScreen bottom={bottom} gap={7}>
       <TopBar back={back.label} onBack={() => goBackOr(back.href)}>
@@ -79,21 +95,16 @@ export default function ReadingsScreen() {
       <ScreenScroll contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
         {fixedHeader ? null : header}
         {day ? <DayOfTheChurch day={day} other={otherQuery.data} style={style} /> : null}
-        {failed ? (
-          <EmptyCard
-            icon="alert"
-            title="The day’s readings could not be loaded"
-            body="Check your connection and try again."
-            action={{
-              label: dayQuery.isFetching ? "Trying again…" : "Try again",
-              icon: "refresh",
-              onPress: () => {
-                for (const query of [dayQuery, otherQuery, firstMonth, lastMonth]) void query.refetch();
-              },
-            }}
+        {day && (listsReadings || !failed) ? (
+          <DayReadings
+            key={`${ymd}-${style}`}
+            day={day}
+            ymd={ymd}
+            isToday={ymd === localYmd(today)}
+            instead={dayQuery.data ? undefined : failed ? couldNotLoad : <Text style={face("italic", 16, C.ink2)}>Opening the reading…</Text>}
           />
-        ) : day ? (
-          <DayReadings key={`${ymd}-${style}`} day={day} ymd={ymd} isToday={ymd === localYmd(today)} loading={!dayQuery.data} />
+        ) : failed ? (
+          couldNotLoad
         ) : (
           <Text style={face("italic", 16, C.ink2)}>Opening the day’s readings…</Text>
         )}
