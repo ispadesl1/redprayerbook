@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { FlatList, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { Pill, Segmented } from "@/components/ui/capsule";
-import { CardRule, EmptyCard, Eyebrow } from "@/components/ui/cards";
+import { CardRule, EmptyCard, Eyebrow, NOT_SAVED, Notice } from "@/components/ui/cards";
 import { Icon } from "@/components/ui/Icon";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { UndoToast } from "@/components/ui/UndoToast";
@@ -10,7 +10,7 @@ import { SCREEN_SIDE, ScreenTitle, TopBar, VellumScreen, useDockInset, useRoomFo
 import { usePalette } from "@/hooks/usePalette";
 import { useToday } from "@/hooks/useToday";
 import { announce } from "@/lib/announce";
-import { clearHistory, loadHistory, restoreHistory, useHistory, type HistoryEntry } from "@/lib/history";
+import { clearHistory, flushHistory, loadHistory, restoreHistory, useHistory, type HistoryEntry } from "@/lib/history";
 import { goBackOr } from "@/lib/navigation";
 import { dayLabel, timeLabel } from "@/lib/when";
 import { rounded } from "@/theme/spacing";
@@ -64,7 +64,7 @@ export default function HistoryScreen() {
   const bottom = useDockInset();
   const fixedHeader = useRoomForFixedHeader();
   const today = useToday();
-  const { read, items } = useHistory();
+  const { read, items, unsaved } = useHistory();
   const [filter, setFilter] = useState<Filter>("all");
   const [cleared, setCleared] = useState<{ items: HistoryEntry[]; at: number } | null>(null);
 
@@ -80,6 +80,7 @@ export default function HistoryScreen() {
     <View style={{ gap: 8 }}>
       <ScreenTitle eyebrow="Holy Scripture" title="History" subtitle="The verses and book pages you have opened." />
       <Segmented options={FILTERS} value={filter} onChange={setFilter} label="What to show" />
+      {unsaved ? <Notice action={{ label: "Try again", onPress: () => void flushHistory() }}>{NOT_SAVED}</Notice> : null}
     </View>
   );
 

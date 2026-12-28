@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Keyboard, Platform, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { CapsuleButton, Pill } from "@/components/ui/capsule";
-import { Card, CardRule, EmptyCard } from "@/components/ui/cards";
+import { Card, CardRule, EmptyCard, NOT_SAVED } from "@/components/ui/cards";
 import { Icon } from "@/components/ui/Icon";
 import { ScreenScroll, TopBar, VellumScreen, useHomeInset } from "@/components/ui/VellumScreen";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
@@ -51,6 +51,7 @@ function NoteEditor({ id }: { id: string }) {
   const { fontScale } = useWindowDimensions();
   const today = useToday();
   const note = useNotes((state) => state.items.find((item) => item.id === id));
+  const savedAt = useNotes((state) => state.stored.find((item) => item.id === id)?.updatedAt);
   const unsaved = useNotes((state) => state.unsaved);
   const [isNew] = useState(note === undefined);
   const [title, setTitle] = useState(note?.title ?? "");
@@ -93,9 +94,9 @@ function NoteEditor({ id }: { id: string }) {
               <Icon name={unsaved ? "alert" : "lock"} size={14} color={unsaved ? C.rubric : C.ink2} stroke={1.6} />
               <Text style={[face("italic", 14, unsaved ? C.rubric : C.ink2), { flexShrink: 1 }]}>
                 {unsaved
-                  ? "Not saved. There may be no room left on this device."
-                  : note
-                    ? `Saved on this device · ${dayLabel(note.updatedAt, today)}`
+                  ? NOT_SAVED
+                  : savedAt
+                    ? `Saved on this device · ${dayLabel(savedAt, today)}`
                     : "Kept only on this device"}
               </Text>
             </View>

@@ -7,6 +7,8 @@ const WRITE_DELAY_MS = 300;
 type DeviceListState<T> = {
   read: "pending" | "ready" | "failed";
   items: T[];
+  /** What the device holds. It falls behind `items` until a change has been written. */
+  stored: T[];
   /** True while the newest change could not be stored. */
   unsaved: boolean;
 };
@@ -16,7 +18,7 @@ type DeviceListState<T> = {
  * so a failed read can never replace what is already there.
  */
 export function createDeviceList<T>(key: string, isItem: (value: unknown) => value is T) {
-  const useList = create<DeviceListState<T>>(() => ({ read: "pending", items: [], unsaved: false }));
+  const useList = create<DeviceListState<T>>(() => ({ read: "pending", items: [], stored: [], unsaved: false }));
   let reading: Promise<void> | null = null;
   let writing: Promise<void> = Promise.resolve();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -24,9 +26,10 @@ export function createDeviceList<T>(key: string, isItem: (value: unknown) => val
   async function readStored(): Promise<void> {
     try {
       const raw = await AsyncStorage.getItem(key);
-      const stored: unknown = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(stored)) throw new Error("unreadable");
-      useList.setState({ read: "ready", items: stored.filter(isItem) });
+      const list: unknown = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(list)) throw new Error("unreadable");
+      const items = list.filter(isItem);
+      useList.setState({ read: "ready", items, stored: items });
     } catch {
       useList.setState({ read: "failed" });
     }
@@ -40,15 +43,19 @@ export function createDeviceList<T>(key: string, isItem: (value: unknown) => val
     return reading;
   }
 
-  /** Stores the list now, without waiting for the pause that groups quick edits together. */
+  /**
+   * Stores the list now, without waiting for the pause that groups quick edits together.
+   * A change that could not be stored before is tried again.
+   */
   function flush(): Promise<void> {
-    if (!timer) return writing;
-    clearTimeout(timer);
+    if (timer) clearTimeout(timer);
     timer = null;
     writing = writing.then(async () => {
+      const { read, items, stored } = useList.getState();
+      if (read !== "ready" || items === stored) return;
       try {
-        await AsyncStorage.setItem(key, JSON.stringify(useList.getState().items));
-        useList.setState({ unsaved: false });
+        await AsyncStorage.setItem(key, JSON.stringify(items));
+        useList.setState({ stored: items, unsaved: false });
       } catch {
         useList.setState({ unsaved: true });
       }
@@ -65,9 +72,8 @@ export function createDeviceList<T>(key: string, isItem: (value: unknown) => val
     timer = setTimeout(flush, WRITE_DELAY_MS);
   }
 
-  AppState.addEventListener("change", (state) => {
-    if (state !== "active") void flush();
-  });
+  // Leaving the app stores the last words. Coming back retries, as after making room on the phone.
+  AppState.addEventListener("change", () => void flush());
 
   return { useList, load, change, flush };
 }

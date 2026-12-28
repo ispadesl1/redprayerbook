@@ -34,6 +34,7 @@ const history = createDeviceList<HistoryEntry>("rpb:history", isEntry);
 
 export const useHistory = history.useList;
 export const loadHistory = history.load;
+export const flushHistory = history.flush;
 
 type Visit = Omit<HistoryEntry, "at">;
 

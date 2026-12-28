@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
-import { Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
-import { CapsuleButton } from "@/components/ui/capsule";
+import { useEffect, type ReactNode } from "react";
+import { Platform, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { CapsuleButton, Pill } from "@/components/ui/capsule";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { usePalette } from "@/hooks/usePalette";
+import { announce } from "@/lib/announce";
 import { rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
 
@@ -35,6 +36,24 @@ export function SavedNote({ children }: { children: string }) {
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
       <Icon name="check" size={14} color={C.ink2} stroke={1.8} />
       <Text style={[face("italic", 13, C.ink2), { flexShrink: 1 }]}>{children}</Text>
+    </View>
+  );
+}
+
+export const NOT_SAVED = "Not saved. There may be no room left on this device.";
+
+/** Something that did not work, said beside the control it belongs to. */
+export function Notice({ children, action }: { children: string; action?: { label: string; onPress: () => void } }) {
+  const C = usePalette();
+  useEffect(() => {
+    // An iPhone has no live regions.
+    if (Platform.OS === "ios") announce(children);
+  }, [children]);
+  return (
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <Icon name="alert" size={16} color={C.rubric} />
+      <Text style={[face("italic", 14, C.ink), { flex: 1 }]}>{children}</Text>
+      {action ? <Pill label={action.label} height={34} size={14} onPress={action.onPress} /> : null}
     </View>
   );
 }
