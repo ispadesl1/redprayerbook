@@ -8,7 +8,6 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedRef,
   useAnimatedStyle,
-  useFrameCallback,
   useScrollOffset,
   useSharedValue,
   withSpring,
@@ -143,22 +142,31 @@ export function RuleList({
     },
   );
 
-  const edgeScroll = useFrameCallback(({ timeSincePreviousFrame }) => {
-    if (finger.value === null) return;
-    const view = measure(scrollRef);
-    const list = measure(listRef);
-    if (!view || !list) return;
-    const above = view.pageY + EDGE - finger.value;
-    const below = finger.value - (view.pageY + view.height - EDGE);
-    const step = (EDGE_SPEED * (timeSincePreviousFrame ?? 16)) / 1000;
-    if (above > 0) {
-      const left = view.pageY - list.pageY + 8;
-      if (left > 0) scrollTo(scrollRef, 0, Math.max(0, scroll.value - Math.min(left, step * Math.min(1, above / EDGE))), false);
-    } else if (below > 0) {
-      const left = list.pageY + list.height - (view.pageY + view.height) + 8;
-      if (left > 0) scrollTo(scrollRef, 0, scroll.value + Math.min(left, step * Math.min(1, below / EDGE)), false);
-    }
-  }, false);
+  /** Scrolls the list while the held row waits near its top or bottom edge. */
+  const followEdge = () => {
+    "worklet";
+    let previous: number | null = null;
+    const frame = (now: number) => {
+      if (finger.value === null) return;
+      const step = (EDGE_SPEED * (previous === null ? 16 : now - previous)) / 1000;
+      previous = now;
+      const view = measure(scrollRef);
+      const list = measure(listRef);
+      if (view && list) {
+        const above = view.pageY + EDGE - finger.value;
+        const below = finger.value - (view.pageY + view.height - EDGE);
+        if (above > 0) {
+          const left = view.pageY - list.pageY + 8;
+          if (left > 0) scrollTo(scrollRef, 0, Math.max(0, scroll.value - Math.min(left, step * Math.min(1, above / EDGE))), false);
+        } else if (below > 0) {
+          const left = list.pageY + list.height - (view.pageY + view.height) + 8;
+          if (left > 0) scrollTo(scrollRef, 0, scroll.value + Math.min(left, step * Math.min(1, below / EDGE)), false);
+        }
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  };
 
   const reorder = (from: number, to: number) => {
     const next = moveItem(placed.ids, from, to);
@@ -176,7 +184,6 @@ export function RuleList({
 
   const lift = (id: string) => {
     setRaised(id);
-    edgeScroll.setActive(true);
     tick();
   };
 
@@ -201,7 +208,7 @@ export function RuleList({
               sizes.value = measured.current;
             }}
             onLift={lift}
-            onDrop={() => edgeScroll.setActive(false)}
+            followEdge={followEdge}
             onMove={reorder}
             onRemove={() => onRemove(prayer)}
           />
@@ -232,7 +239,7 @@ function RuleRow({
   scrollGesture,
   onSize,
   onLift,
-  onDrop,
+  followEdge,
   onMove,
   onRemove,
 }: {
@@ -247,7 +254,8 @@ function RuleRow({
   scrollGesture: NativeGesture;
   onSize: (height: number) => void;
   onLift: (id: string) => void;
-  onDrop: () => void;
+  /** A worklet, started with each drag. It ends by itself when the finger lifts. */
+  followEdge: () => void;
   onMove: (from: number, to: number) => void;
   onRemove: () => void;
 }) {
@@ -283,6 +291,7 @@ function RuleRow({
       travel.value = 0;
       drag.value = { id, run, from: index, to: index, tops: topsOf(ids, sizes.value), heights, scroll: scroll.value };
       finger.value = event.absoluteY;
+      followEdge();
       runOnJS(onLift)(id);
     })
     .onUpdate((event) => {
@@ -293,7 +302,6 @@ function RuleRow({
       const held = drag.value;
       if (held === null || held.id !== id || finger.value === null) return;
       finger.value = null;
-      runOnJS(onDrop)();
       // A new order leaves the drag in place until the list has been laid out again.
       if (ended && held.run === run && held.to !== held.from) runOnJS(onMove)(held.from, held.to);
       else drag.value = null;
