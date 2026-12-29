@@ -5,7 +5,10 @@ import { recordActivity, removeActivity } from "@/lib/db";
 import { DEFAULT_BIBLE_VERSION, isBibleVersion } from "@/lib/bible-versions";
 import { CANONICAL_HOURS } from "@/lib/canonicalHours";
 import { bookRules, isRuleId, readRules, type RuleId, type Rules } from "@/lib/rules";
+import { localYmd } from "@/lib/when";
 import type { Appearance } from "@/theme/colors";
+
+export { localYmd };
 
 export type CalendarStyle = "new" | "old";
 
@@ -167,13 +170,6 @@ export async function loadPrefs(): Promise<void> {
     persistWrites = false;
     usePrefs.setState({ prefsRead: "failed" });
   }
-}
-
-export function localYmd(date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
 }
 
 export function isHourKept(date: string, hourId: string, checks: Record<string, string[]>): boolean {

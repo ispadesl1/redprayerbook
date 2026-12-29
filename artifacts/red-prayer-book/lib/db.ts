@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { incrementBadge } from '@/lib/badges';
 import { DEFAULT_BIBLE_VERSION } from '@/lib/bible-versions';
+import { localYmd } from '@/lib/when';
 
 type Bookmark = { id: string; page_index: number; label: string | null; created_at: number };
 /** One verse of one Bible. */
@@ -109,16 +110,13 @@ function change<T>(key: string, edit: (list: T[]) => T[]): Promise<void> {
   return next;
 }
 
-function todayStr(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function calcCurrentStreak(days: string[]): number {
-  if (days.length === 0) return 0;
-  const sorted = [...new Set(days)].sort().reverse();
-  const today = todayStr();
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  if (sorted[0] !== today && sorted[0] !== yesterday) return 0;
+  const today = localYmd();
+  const dayBefore = new Date();
+  dayBefore.setDate(dayBefore.getDate() - 1);
+  // A day can be ahead of today after a flight west, or when it was stored by the UTC date, as days once were.
+  const sorted = [...new Set(days)].filter((day) => day <= today).sort().reverse();
+  if (sorted[0] !== today && sorted[0] !== localYmd(dayBefore)) return 0;
   let streak = 1;
   for (let i = 1; i < sorted.length; i++) {
     const prev = new Date(sorted[i - 1]);
@@ -155,7 +153,7 @@ function calcLongestStreak(days: string[]): number {
 // ─── Streak ───────────────────────────────────────────────────────────────────
 
 export async function recordStreakToday(): Promise<void> {
-  const today = todayStr();
+  const today = localYmd();
   try {
     await change<string>(KEYS.streak, (days) => (days.includes(today) ? days : [...days, today]));
   } catch {
@@ -185,12 +183,12 @@ export async function getStreakData(): Promise<StreakData> {
 
 export async function recordPrayerRead(slug: string, title: string): Promise<void> {
   await recordPrayersRead([slug]);
-  await recordActivity('prayer', `Read ${title}`, `prayer:${slug}:${todayStr()}`);
+  await recordActivity('prayer', `Read ${title}`, `prayer:${slug}:${localYmd()}`);
 }
 
 /** Counts each prayer once a day. */
 export async function recordPrayersRead(slugs: string[]): Promise<void> {
-  const date = todayStr();
+  const date = localYmd();
   let added = 0;
   try {
     await change<PrayerRead>(KEYS.prayerReads, (reads) => {
