@@ -30,7 +30,7 @@ export const useReminders = create<Reminders>((set, get) => {
         if (newest()) set({ unsaved: false });
       },
       async () => {
-        const kept = await getNotifSettings();
+        const kept = await getNotifSettings().catch(() => current);
         if (newest()) set({ settings: kept, unsaved: true });
       },
     );
@@ -41,7 +41,12 @@ export const useReminders = create<Reminders>((set, get) => {
     refused: null,
     unsaved: false,
     load: async () => {
-      if (!get().settings) set({ settings: await getNotifSettings() });
+      if (get().settings) return;
+      try {
+        set({ settings: await getNotifSettings() });
+      } catch {
+        // They stay unread, and are read again when a page with reminders is opened.
+      }
     },
     turn: async (rule, on) => {
       set({ refused: null });

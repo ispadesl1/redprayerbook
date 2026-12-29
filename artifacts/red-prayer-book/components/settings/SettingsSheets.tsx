@@ -23,8 +23,8 @@ export function RemindersSheet({ open, onClose }: SheetProps) {
   const { settings, refused, unsaved, load, turn } = useReminders();
   const [timing, setTiming] = useState<RuleId | null>(null);
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (open) void load();
+  }, [load, open]);
   const close = () => {
     setTiming(null);
     onClose();

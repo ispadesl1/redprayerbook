@@ -45,9 +45,10 @@ export const DEFAULT_SETTINGS: NotifSettings = {
   eveningMinute: 0,
 };
 
+/** Throws when the device cannot be read, so that reminders already set are not taken for reminders that are off. */
 export async function getNotifSettings(): Promise<NotifSettings> {
+  const raw = await AsyncStorage.getItem(NOTIF_KEY);
   try {
-    const raw = await AsyncStorage.getItem(NOTIF_KEY);
     return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
   } catch {
     return { ...DEFAULT_SETTINGS };
