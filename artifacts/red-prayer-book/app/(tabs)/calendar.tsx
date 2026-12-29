@@ -23,7 +23,7 @@ export default function Calendar() {
   const setStyle = usePrefs((state) => state.setCalendarStyle);
 
   const shift = (delta: number) => {
-    incrementBadge("calendar");
+    incrementBadge("calendar").catch(() => {});
     const next = new Date(year, month + delta, 1);
     setYear(next.getFullYear());
     setMonth(next.getMonth());
@@ -109,7 +109,7 @@ export default function Calendar() {
         selected={selected}
         onSelect={(dayNumber) => {
           setSelected(dayNumber);
-          incrementBadge("calendar");
+          incrementBadge("calendar").catch(() => {});
         }}
       />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 14, maxWidth: 470, alignSelf: "center" }}>

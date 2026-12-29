@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
+import { NOT_SAVED } from "@/components/ui/cards";
 import { ManuscriptScroll, StackBar, TocRow } from "@/components/ui/manuscript";
 import { usePalette } from "@/hooks/usePalette";
 import { formatReference, formatVerse, getBookById } from "@/lib/bible-structure";
@@ -46,6 +47,15 @@ export default function Bookmarks() {
     }, [load]),
   );
 
+  const remove = async (removal: Promise<void>) => {
+    try {
+      await removal;
+    } catch {
+      Alert.alert(NOT_SAVED);
+    }
+    load();
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
       <StackBar title="Bookmarks" onBack={() => router.back()} />
@@ -89,10 +99,7 @@ export default function Bookmarks() {
                       {
                         text: "Remove",
                         style: "destructive",
-                        onPress: async () => {
-                          await removePrayerBookmark(bookmark.slug);
-                          load();
-                        },
+                        onPress: () => void remove(removePrayerBookmark(bookmark.slug)),
                       },
                     ])
                   }
@@ -135,10 +142,7 @@ export default function Bookmarks() {
                       {
                         text: "Delete",
                         style: "destructive",
-                        onPress: async () => {
-                          await deletePrayerIntention(item.id);
-                          load();
-                        },
+                        onPress: () => void remove(deletePrayerIntention(item.id)),
                       },
                     ])
                   }

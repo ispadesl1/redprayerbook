@@ -52,10 +52,11 @@ export async function getBadgeProgress(id: string): Promise<number> {
   }
 }
 
+/** Throws when the count cannot be read, because writing then would start it again from nothing. */
 export async function incrementBadge(id: string, by = 1): Promise<number> {
   const def = BADGE_DEFS.find((b) => b.id === id);
   if (!def) return 0;
-  const current = await getBadgeProgress(id);
+  const current = Math.max(0, Number(await AsyncStorage.getItem(KEY(id))));
   const next = Math.min(def.max, current + by);
   await AsyncStorage.setItem(KEY(id), String(next));
   return next;
