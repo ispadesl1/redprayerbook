@@ -16,6 +16,7 @@ import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { VerseQuote } from "@/components/bible/VerseQuote";
 import { ServiceConnect } from "@/components/ServiceConnect";
+import { NOT_SAVED } from "@/components/ui/cards";
 import { usePalette } from "@/hooks/usePalette";
 import { savePrayerIntention } from "@/lib/db";
 import { goBack } from "@/lib/navigation";
@@ -122,7 +123,12 @@ export default function IntentionScreen() {
 
   const handleSave = useCallback(async () => {
     if (!prayerText || saved) return;
-    await savePrayerIntention(intention.trim(), prayerText);
+    try {
+      await savePrayerIntention(intention.trim(), prayerText);
+    } catch {
+      Alert.alert(NOT_SAVED);
+      return;
+    }
     setSaved(true);
     Alert.alert("Saved", "The prayer has been saved to your bookmarks.");
   }, [intention, prayerText, saved]);

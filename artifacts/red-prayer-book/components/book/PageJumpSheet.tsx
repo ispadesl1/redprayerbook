@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View, Text, TextInput, Pressable, KeyboardAvoidingView, Platform } from "react-native";
 import { EaseModal } from "@/components/ui/manuscript";
 import { usePalette } from "@/hooks/usePalette";
@@ -15,6 +15,9 @@ type Props = {
 export function PageJumpSheet({ totalPages, currentIndex, onJump, visible, onClose }: Props) {
   const C = usePalette();
   const [value, setValue] = useState(String(currentIndex + 1));
+  useEffect(() => {
+    if (visible) setValue(String(currentIndex + 1));
+  }, [currentIndex, visible]);
 
   const submit = () => {
     const n = Math.max(1, Math.min(totalPages, Number(value) || 1));

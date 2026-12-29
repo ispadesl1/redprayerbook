@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { incrementBadge } from '@/lib/badges';
 import { DEFAULT_BIBLE_VERSION } from '@/lib/bible-versions';
+import { localYmd } from '@/lib/when';
 
 type Bookmark = { id: string; page_index: number; label: string | null; created_at: number };
 /** One verse of one Bible. */
@@ -109,16 +110,13 @@ function change<T>(key: string, edit: (list: T[]) => T[]): Promise<void> {
   return next;
 }
 
-function todayStr(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function calcCurrentStreak(days: string[]): number {
-  if (days.length === 0) return 0;
-  const sorted = [...new Set(days)].sort().reverse();
-  const today = todayStr();
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  if (sorted[0] !== today && sorted[0] !== yesterday) return 0;
+  const today = localYmd();
+  const dayBefore = new Date();
+  dayBefore.setDate(dayBefore.getDate() - 1);
+  // A day can be ahead of today after a flight west, or when it was stored by the UTC date, as days once were.
+  const sorted = [...new Set(days)].filter((day) => day <= today).sort().reverse();
+  if (sorted[0] !== today && sorted[0] !== localYmd(dayBefore)) return 0;
   let streak = 1;
   for (let i = 1; i < sorted.length; i++) {
     const prev = new Date(sorted[i - 1]);
@@ -155,11 +153,11 @@ function calcLongestStreak(days: string[]): number {
 // ─── Streak ───────────────────────────────────────────────────────────────────
 
 export async function recordStreakToday(): Promise<void> {
-  const today = todayStr();
-  const days = await read<string>(KEYS.streak);
-  if (!days.includes(today)) {
-    days.push(today);
-    await write(KEYS.streak, days);
+  const today = localYmd();
+  try {
+    await change<string>(KEYS.streak, (days) => (days.includes(today) ? days : [...days, today]));
+  } catch {
+    // The days before are still stored, and the next opening records again.
   }
 }
 
@@ -185,12 +183,12 @@ export async function getStreakData(): Promise<StreakData> {
 
 export async function recordPrayerRead(slug: string, title: string): Promise<void> {
   await recordPrayersRead([slug]);
-  await recordActivity('prayer', `Read ${title}`, `prayer:${slug}:${todayStr()}`);
+  await recordActivity('prayer', `Read ${title}`, `prayer:${slug}:${localYmd()}`);
 }
 
 /** Counts each prayer once a day. */
 export async function recordPrayersRead(slugs: string[]): Promise<void> {
-  const date = todayStr();
+  const date = localYmd();
   let added = 0;
   try {
     await change<PrayerRead>(KEYS.prayerReads, (reads) => {
@@ -207,11 +205,16 @@ export async function recordPrayersRead(slugs: string[]): Promise<void> {
 
 export async function recordBibleChapter(bookId: string, chapter: number): Promise<void> {
   const key = `${bookId}:${chapter}`;
-  const seen = await read<string>(KEYS.bibleChapters);
-  if (seen.includes(key)) return;
-  seen.push(key);
-  await write(KEYS.bibleChapters, seen);
-  await incrementBadge('whole_bible');
+  let added = false;
+  try {
+    await change<string>(KEYS.bibleChapters, (seen) => {
+      added = !seen.includes(key);
+      return added ? [...seen, key] : seen;
+    });
+    if (added) await incrementBadge('whole_bible');
+  } catch {
+    // The chapter was read, and only the count misses it.
+  }
 }
 
 export async function getPrayerReadCount(): Promise<number> {
@@ -222,14 +225,10 @@ export async function getPrayerReadCount(): Promise<number> {
 // ─── Bookmarks ────────────────────────────────────────────────────────────────
 
 export async function addBookmark(pageIndex: number, label?: string): Promise<void> {
-  const list = await read<Bookmark>(KEYS.bookmarks);
-  list.unshift({
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    page_index: pageIndex,
-    label: label ?? null,
-    created_at: Date.now(),
-  });
-  await write(KEYS.bookmarks, list);
+  await change<Bookmark>(KEYS.bookmarks, (list) => [
+    { id: newId(), page_index: pageIndex, label: label ?? null, created_at: Date.now() },
+    ...list,
+  ]);
   await recordActivity('bookmark', label ? `Saved ${label}` : `Saved page ${pageIndex + 1}`, `page:${pageIndex}`);
 }
 
@@ -268,15 +267,8 @@ export async function listHighlights(): Promise<Highlight[]> {
 // ─── Prayer intentions ────────────────────────────────────────────────────────
 
 export async function savePrayerIntention(intention: string, prayerText: string): Promise<PrayerIntention> {
-  const list = await read<PrayerIntention>(KEYS.prayerIntentions);
-  const item: PrayerIntention = {
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    intention,
-    prayerText,
-    created_at: Date.now(),
-  };
-  list.unshift(item);
-  await write(KEYS.prayerIntentions, list);
+  const item: PrayerIntention = { id: newId(), intention, prayerText, created_at: Date.now() };
+  await change<PrayerIntention>(KEYS.prayerIntentions, (list) => [item, ...list]);
   return item;
 }
 
@@ -285,8 +277,7 @@ export async function listPrayerIntentions(): Promise<PrayerIntention[]> {
 }
 
 export async function deletePrayerIntention(id: string): Promise<void> {
-  const list = await read<PrayerIntention>(KEYS.prayerIntentions);
-  await write(KEYS.prayerIntentions, list.filter((p) => p.id !== id));
+  await change<PrayerIntention>(KEYS.prayerIntentions, (list) => list.filter((p) => p.id !== id));
 }
 
 // ─── Prayer bookmarks ─────────────────────────────────────────────────────────
@@ -305,21 +296,13 @@ export async function addPrayerBookmark(
   title: string,
   sectionTitle: string,
 ): Promise<void> {
-  const list = await read<PrayerBookmark>(KEYS.prayerBookmarks);
-  if (list.some((b) => b.slug === slug)) return;
-  list.unshift({
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    slug,
-    title,
-    sectionTitle,
-    created_at: Date.now(),
-  });
-  await write(KEYS.prayerBookmarks, list);
+  await change<PrayerBookmark>(KEYS.prayerBookmarks, (list) =>
+    list.some((b) => b.slug === slug) ? list : [{ id: newId(), slug, title, sectionTitle, created_at: Date.now() }, ...list],
+  );
   await recordActivity('bookmark', `Saved ${title}`, `prayer-bookmark:${slug}`);
 }
 
 export async function removePrayerBookmark(slug: string): Promise<void> {
-  const list = await read<PrayerBookmark>(KEYS.prayerBookmarks);
-  await write(KEYS.prayerBookmarks, list.filter((b) => b.slug !== slug));
+  await change<PrayerBookmark>(KEYS.prayerBookmarks, (list) => list.filter((b) => b.slug !== slug));
   await removeActivity(`prayer-bookmark:${slug}`);
 }

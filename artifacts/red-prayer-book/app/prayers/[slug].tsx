@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { NOT_SAVED } from "@/components/ui/cards";
 import { IconPress, Ornament, ReadingText, SmallCaps, TocRow, useFrame } from "@/components/ui/manuscript";
 import { usePalette } from "@/hooks/usePalette";
 import {
@@ -42,12 +43,12 @@ export default function PrayerDetail() {
 
   const toggleBookmark = useCallback(async () => {
     if (!prayer) return;
-    if (bookmarked) {
-      await removePrayerBookmark(prayer.slug);
-      setBookmarked(false);
-    } else {
-      await addPrayerBookmark(prayer.slug, prayer.title, section?.title ?? "Prayer Book");
-      setBookmarked(true);
+    try {
+      if (bookmarked) await removePrayerBookmark(prayer.slug);
+      else await addPrayerBookmark(prayer.slug, prayer.title, section?.title ?? "Prayer Book");
+      setBookmarked(!bookmarked);
+    } catch {
+      Alert.alert(NOT_SAVED);
     }
   }, [bookmarked, prayer, section?.title]);
 
