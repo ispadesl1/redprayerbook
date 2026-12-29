@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Red Prayer Book · Iconostasis (prototype)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{
+  --bg:#111013; --s1:#19161B; --s2:#221E24; --line:#2F2A31; --text:#EDE4D5; --text-2:#B4A998; --gold:#CDAA57; --crim:#8B0E1A; --crim-2:#A3192A; --on-crim:#F6ECDD;
+  --tab-h:64px; --disp:"Cormorant Garamond",Georgia,serif; --read:"Literata",Georgia,serif; --ui:"Hanken Grotesk",system-ui,sans-serif; --read-step:0;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%;color-scheme:dark}
+body{font-family:var(--ui);color:var(--text);background:var(--bg);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none} button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+.press{transition:transform var(--press) var(--ease-out),background-color 150ms ease-out}
+.press:active{transform:scale(.97)}
+main{padding:0 20px calc(var(--tab-h) + env(safe-area-inset-bottom) + 32px);max-width:680px;margin:0 auto}
+/* Tab bar: solid, safe-area aware, content padded above it */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs nav{display:grid;grid-template-columns:repeat(5,1fr);max-width:680px;margin:0 auto}
+.tab{height:var(--tab-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12.5px;font-weight:500;color:var(--text-2);transition:color 150ms ease-out}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}
+.tab[data-active]{color:var(--gold)}
+.top{display:none}
+.appbar{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 18px) 0 14px}
+.appbar .d{font-size:14px;color:var(--text-2)}
+.appbar .brand{font-family:var(--disp);font-size:22px;font-weight:600;color:var(--gold);letter-spacing:.01em}
+h1{font-family:var(--disp);font-weight:600;font-size:36px;line-height:1.1}
+.eyebrow{font-size:13px;font-weight:600;color:var(--gold);letter-spacing:.04em}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:20px}
+.stack>*+*{margin-top:14px}
+/* Home */
+.today{display:grid;grid-template-columns:96px 1fr;gap:18px;align-items:center}
+.icon{border-radius:10px;overflow:hidden;border:1px solid #4a3d22;aspect-ratio:124/156;background:#2a2010}
+.icon img{width:100%;height:100%;object-fit:cover;display:block}
+.today p{font-family:var(--disp);font-style:italic;font-size:23px;line-height:1.3;margin-top:6px}
+.hours{position:relative;display:flex;gap:2px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -20px;padding:0 20px;scroll-padding:0 20px}
+.hours::-webkit-scrollbar{display:none}
+.hours button{position:relative;flex:none;scroll-snap-align:start;padding:10px 14px 12px;font-size:14px;font-weight:500;color:var(--text-2);border-radius:999px;transition:color 150ms ease-out}
+.hours button[aria-pressed=true]{color:var(--on-crim)}
+.hours .pill{position:absolute;top:0;left:0;height:42px;border-radius:999px;background:var(--crim);transition:transform 260ms var(--ease-out),width 260ms var(--ease-out);z-index:-1}
+.hours-wrap{position:relative;z-index:0}
+.now{font-size:12.5px;font-weight:600;color:var(--gold);display:inline-flex;align-items:center;gap:6px}
+.now::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.hour h2{font-family:var(--disp);font-size:32px;font-weight:600;line-height:1.1;margin-top:6px}
+.hour .g{font-family:var(--disp);font-style:italic;font-size:20px;color:var(--text-2)}
+.hour .m{font-size:14px;color:var(--text-2);margin-top:2px}
+.hour blockquote{font-family:var(--read);font-size:17px;line-height:1.6;margin:14px 0 0;color:var(--text)}
+.hour cite{display:block;font-style:normal;font-size:13.5px;color:var(--text-2);margin-top:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;background:var(--crim);color:var(--on-crim);font-weight:600;font-size:15px}
+.btn:active{background:var(--crim-2)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.fast .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.fast h3{font-family:var(--disp);font-size:26px;font-weight:600}
+.fast .n{font-variant-numeric:tabular-nums;color:var(--text-2);font-size:14px}
+.bar{height:3px;background:var(--s2);border-radius:2px;margin:12px 0 10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:2px;transform-origin:left}
+.fast .today-rule{font-size:15px}
+.list{list-style:none;padding:0;border-top:1px solid var(--line)}
+.list a{display:flex;align-items:center;gap:14px;min-height:56px;padding:12px 2px;border-bottom:1px solid var(--line);transition:background-color 120ms ease-out}
+.list a:active{background:var(--s1)}
+.list .ic{width:36px;height:36px;border-radius:10px;background:var(--s2);display:grid;place-items:center;color:var(--gold);flex:none}
+.list .ic svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5}
+.list .tt{flex:1;font-size:16px}
+.list .sub{display:block;font-size:13.5px;color:var(--text-2)}
+.list .chev{width:16px;height:16px;stroke:var(--text-2);fill:none;stroke-width:1.6}
+.sh{display:flex;justify-content:space-between;align-items:baseline;margin:28px 0 10px}
+.sh h2{font-family:var(--disp);font-size:24px;font-weight:600}
+/* Prayers */
+.search{display:flex;align-items:center;gap:10px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:0 14px;min-height:48px;margin:4px 0 18px}
+.search input{flex:1;border:0;background:transparent;font:inherit;font-size:16px;color:var(--text);outline:none;min-width:0}
+.search input::placeholder{color:#8f8576}
+.search svg{width:18px;height:18px;stroke:var(--text-2);fill:none;stroke-width:1.6}
+.sec{border-bottom:1px solid var(--line)}
+.sec>button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;min-height:64px;padding:12px 0}
+.sec .t{flex:1;font-family:var(--disp);font-size:22px;font-weight:600}
+.sec .c{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums;background:var(--s2);border-radius:999px;padding:2px 9px}
+.sec .chev{width:16px;height:16px;stroke:var(--text-2);fill:none;stroke-width:1.6;transition:transform 220ms var(--ease-out)}
+.sec[data-open] .chev{transform:rotate(90deg)}
+.sec .body{display:grid;grid-template-rows:0fr;transition:grid-template-rows 240ms var(--ease-out)}
+.sec[data-open] .body{grid-template-rows:1fr}
+.sec .body>div{overflow:hidden}
+.sec ul{list-style:none;padding:0 0 10px}
+.sec li a{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 -12px;border-radius:10px;min-height:52px;transition:background-color 120ms ease-out}
+.sec li a:active,.sec li a[aria-current]{background:var(--s1)}
+.sec li a[aria-current] .pt{color:var(--gold)}
+.sec li .pt{font-size:16px;font-weight:500}
+.sec li .ps{display:block;font-size:13.5px;color:var(--text-2)}
+.sec li .pg{margin-left:auto;font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.empty{color:var(--text-2);padding:24px 0}
+/* Reading (calm mode) */
+.rbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;background:var(--bg);margin:0 -20px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;border-bottom:1px solid var(--line)}
+.rbar .back{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;color:var(--gold);font-weight:500;flex:1;white-space:nowrap;min-width:0}
+.rbar .back svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--text-2)}
+.ib svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5}
+.ib[aria-pressed=true]{color:var(--gold)} .ib[aria-pressed=true] svg{fill:currentColor}
+.reading{max-width:34em;margin:0 auto}
+.rt{padding:36px 0 10px;text-align:center}
+.rt .sub{font-family:var(--disp);font-style:italic;font-size:20px;color:var(--text-2);margin-top:6px}
+.rt .meta{font-size:13px;color:var(--text-2);margin-top:10px}
+.cross{display:block;margin:18px auto 26px;width:18px;height:18px;stroke:var(--gold);fill:none;stroke-width:1.4}
+.rubric{font-family:var(--read);font-style:italic;color:var(--gold);font-size:calc(16.5px + var(--read-step)*1.5px);line-height:1.6;margin-bottom:22px;padding-left:14px;border-left:2px solid #5a4a26}
+.rubric-inline{color:var(--gold);font-style:italic}
+.text{font-family:var(--read);font-size:calc(18.5px + var(--read-step)*1.5px);line-height:1.75;color:#E6DCCB}
+.text p{margin:0 0 1.05em}
+.text ol{padding-left:1.3em}
+.next{display:flex;align-items:center;gap:14px;margin-top:34px;padding:16px 18px;min-height:72px}
+.next .k{font-size:13px;color:var(--text-2)} .next .v{font-family:var(--disp);font-size:22px;font-weight:600}
+.next svg{margin-left:auto;width:18px;height:18px;stroke:var(--gold);fill:none;stroke-width:1.6}
+/* Calendar */
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:4px;position:relative;margin:6px 0 4px}
+.seg button{position:relative;z-index:1;min-height:40px;border-radius:9px;font-weight:600;font-size:14.5px;color:var(--text-2);transition:color 150ms ease-out}
+.seg button[aria-pressed=true]{color:var(--on-crim)}
+.seg .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:9px;background:var(--crim);transition:transform 240ms var(--ease-out)}
+.seg[data-v=old] .pill{transform:translateX(100%)}
+.mhead{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px}
+.mhead h2{font-family:var(--disp);font-size:28px;font-weight:600}
+.mhead h2 span{color:var(--text-2);font-weight:500}
+.mhead>span{display:flex;gap:8px}
+.ib.mv{border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{font-size:12.5px;font-weight:600;color:var(--text-2);text-align:center;padding:6px 0}
+.cell{aspect-ratio:1/1.1;border-radius:10px;background:var(--s1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:16px;font-weight:500;font-variant-numeric:tabular-nums;transition:background-color 150ms ease-out,transform var(--press) var(--ease-out)}
+.cell:active{transform:scale(.95)}
+.cell .f{width:16px;height:3px;border-radius:2px}
+.f.strict{background:var(--crim-2)} .f.fish{background:#7a5f2a} .f.weekly{background:#6a6170} .f.free{background:transparent}
+.cell.feast{color:var(--gold)}
+.cell.feast::after{content:"";position:absolute}
+.cell[aria-current=date]{box-shadow:inset 0 0 0 1.5px var(--gold)}
+.cell[aria-selected=true]{background:var(--crim);color:var(--on-crim)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--text-2);margin:14px 0}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.tag{font-size:12px;font-weight:600;color:#C9BBA3;background:var(--s2);border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.day h3{font-family:var(--disp);font-size:28px;font-weight:600;line-height:1.15;margin:4px 0 10px}
+.day dl{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;font-size:15px;margin-top:14px}
+.day dt{color:var(--text-2)} .day dd{margin:0}
+/* Bottom sheet (phone): Vaul-style slide up + scrim */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity 300ms ease-out;z-index:30}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--s1);border-radius:20px 20px 0 0;border-top:1px solid var(--line);padding:10px 22px calc(env(safe-area-inset-bottom) + 28px);transform:translateY(105%);transition:transform 420ms var(--ease-drawer);max-width:680px;margin:0 auto}
+.sheet .handle{width:40px;height:5px;border-radius:3px;background:#4a434d;margin:0 auto 14px}
+body[data-sheet] .scrim{opacity:1;pointer-events:auto}
+body[data-sheet] .sheet{transform:none}
+.dpanel{display:none}
+.stub{padding:80px 0;text-align:center;color:var(--text-2)}
+@media (min-width:1100px){
+  .tabs{display:none}
+  .top{display:block;position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+  .top .in{max-width:1200px;margin:0 auto;padding:0 40px;height:68px;display:flex;align-items:center;gap:40px}
+  .top .brand{font-family:var(--disp);font-size:24px;font-weight:600;color:var(--gold)}
+  .top nav{display:flex;gap:6px}
+  .top .tab{flex-direction:row;height:40px;padding:0 14px;border-radius:999px;font-size:15px;gap:8px}
+  .top .tab svg{width:18px;height:18px}
+  .top .tab[data-active]{background:var(--s1);color:var(--gold)}
+  .top .when{margin-left:auto;color:var(--text-2);font-size:14px}
+  main{max-width:1200px;padding:36px 40px 80px}
+  .appbar{display:none}
+  .home{display:grid;grid-template-columns:7fr 5fr;gap:28px;align-items:start}
+  .today{grid-template-columns:150px 1fr;gap:28px}
+  .today p{font-size:30px}
+  .two{display:grid;grid-template-columns:380px minmax(0,1fr);gap:40px;align-items:start}
+  .two>.l{position:sticky;top:100px;max-height:calc(100dvh - 120px);overflow:auto;padding-right:8px;scrollbar-width:thin}
+  .rbar{margin:0;padding:0 0 10px;top:68px}
+  .rbar .back{display:none}
+  .cal{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:36px;align-items:start}
+  .dpanel{display:block;position:sticky;top:100px}
+  .sheet,.scrim{display:none}
+  .cell{aspect-ratio:auto;height:84px;align-items:flex-start;justify-content:space-between;padding:10px 12px;font-size:17px}
+}
+@media (min-width:700px) and (max-width:1099px){ .today{grid-template-columns:120px 1fr} }
+.pane-in{animation:pi 220ms var(--ease-out)} @keyframes pi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style></head>
+<body>
+<header class="top"><div class="in"><span class="brand">Red Prayer Book</span><nav id="topnav" aria-label="Main"></nav><span class="when" id="when"></span></div></header>
+<main id="app"></main>
+<div class="tabs"><nav aria-label="Main" id="tabnav"></nav></div>
+<div class="scrim" data-act="closeDay"></div>
+<div class="sheet" role="dialog" aria-modal="true" aria-label="Day" id="sheet"><div class="handle"></div><div id="sheetbody"></div></div>
+<script>window.V={};</script>
+<script src="data.js"></script><script src="common.js"></script>
+<script>
+(function(){
+const {D,NOW,MONTHS,DOW,ymd,esc,currentHour,clock,fastFor,dayInfo,monthCells,prayer,nextPrayer,paras,state}=RP;
+const I={
+ home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8H4z"/><path d="M10 19v-5h4v5"/></svg>',
+ prayers:'<svg viewBox="0 0 24 24"><path d="M12 3v18M7 8h10M9 16l6-2"/></svg>',
+ calendar:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+ bible:'<svg viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 012 2v12a2 2 0 00-2-2H4zM20 5h-6a2 2 0 00-2 2v12a2 2 0 012-2h6z"/></svg>',
+ you:'<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg>',
+ chev:'<svg viewBox="0 0 16 16" class="chev"><path d="M6 3l5 5-5 5"/></svg>',
+ back:'<svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg>',
+ bm:'<svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></svg>',
+ sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>',
+ moon:'<svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 019.5 5a7.5 7.5 0 109.5 9.5z"/></svg>',
+ cross:'<svg viewBox="0 0 24 24"><path d="M12 2v20M7 7h10M8 16l8-3"/></svg>',
+ search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>',
+ book:'<svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/></svg>',
+};
+const TABS=[['home','Home'],['prayers','Prayers'],['calendar','Calendar'],['bible','Bible'],['you','You']];
+const tabs=TABS.map(([k,l])=>`<a class="tab press" href="#${k}" data-tab="${k}">${I[k]}<span>${l}</span></a>`).join('');
+document.getElementById('tabnav').innerHTML=tabs; document.getElementById('topnav').innerHTML=tabs;
+const hour=currentHour(), fast=fastFor(NOW);
+const dstr=`${DOW[NOW.getDay()]}, ${MONTHS[NOW.getMonth()]} ${NOW.getDate()}`;
+document.getElementById('when').textContent=`${dstr} · ${clock()}`;
+const S={};
+function hourCard(h=hour){
+  return `<div class="card hour stack" id="hourcard">
+   <div class="hours-wrap"><div class="hours" role="group" aria-label="Hours of prayer"><span class="pill"></span>${D.hours.map(x=>`<button data-hour="${x.id}" aria-pressed="${x.id===h.id}">${esc(x.name)}</button>`).join('')}</div></div>
+   <div id="hourbody">${hourBody(h)}</div></div>`;
+}
+function hourBody(h){
+  return `<div class="pane-in">${h.id===hour.id?`<span class="now">Now · ${clock()}</span>`:`<span class="now" style="color:var(--text-2)">${esc(h.time)}</span>`}
+   <h2>${esc(h.name)} <span class="g">${esc(h.greek)}</span></h2>
+   <div class="m">${esc(h.subtitle)} · ${esc(h.time)}</div>
+   <blockquote>“${esc(h.verse)}”<cite>${esc(h.ref)}</cite></blockquote>
+   <div style="margin-top:18px"><a class="btn press" href="#hours">Begin ${esc(h.name)}</a></div></div>`;
+}
+const fastCard=()=>`<div class="card fast"><span class="eyebrow">Fasting today</span>
+  <div class="row" style="margin-top:6px"><h3>${esc(fast.name)}</h3><span class="n">Day ${fast.day} of ${fast.total}</span></div>
+  <div class="bar"><i style="width:${(fast.day/fast.total*100).toFixed(1)}%"></i></div>
+  <p class="today-rule">${DOW[NOW.getDay()]}: ${esc(fast.today)}</p>
+  <p style="font-size:13.5px;color:var(--text-2);margin-top:4px">${fast.left} days until the Nativity of Christ</p></div>`;
+const links=()=>`<ul class="list">
+  ${[['sun','Morning Prayers','Trisagion · p. 5','#prayer/morning-trisagion'],['moon','Evening Prayers','Trisagion · p. 10','#prayer/evening-trisagion'],['cross','The Jesus Prayer','Said continually throughout the day','#prayer/jesus-prayer'],['calendar','Orthodox Calendar','Fasts and feasts','#calendar'],['book','Daily Reading','Scripture (KJV)','#bible']].map(([i,t,s,h])=>`<li><a href="${h}"><span class="ic">${I[i]}</span><span class="tt">${t}<span class="sub">${s}</span></span>${I.chev}</a></li>`).join('')}</ul>`;
+S.home=()=>`<div class="appbar"><span class="brand">Red Prayer Book</span><span class="d">${dstr}</span></div>
+ <div class="home"><div class="stack">
+  <div class="card today"><div class="icon"><img src="img/st-nicholas-crop.png" alt="Icon of St Nicholas"></div><div><span class="eyebrow">Today’s prayer</span><p>${esc(D.todaysPrayer)}</p></div></div>
+  ${hourCard()}
+ </div>
+ <div><div class="m-only stack">${fastCard()}</div>
+  <div class="sh"><h2>Your rule</h2></div>${links()}
+  <div class="sh"><h2>For particular needs</h2></div>
+  <ul class="list">${D.homeLinks.map(([t,s])=>`<li><a href="#prayer/${s}"><span class="tt">${esc(t)}</span>${I.chev}</a></li>`).join('')}</ul></div></div>`;
+function secList(f='',cur){
+  const ql=f.trim().toLowerCase(); let any=false;
+  const h=D.sections.map(s=>{const ps=s.prayers.filter(p=>!ql||(p.title+' '+p.subtitle).toLowerCase().includes(ql)); if(!ps.length)return''; any=true;
+   const open=ql||state.open.includes(s.id)||(cur&&cur.section.id===s.id);
+   return `<div class="sec" data-section="${s.id}" ${open?'data-open':''}><button data-act="toggleSection" data-arg="${s.id}" aria-expanded="${!!open}"><span class="t">${esc(s.title)}</span><span class="c">${ps.length}</span>${I.chev}</button>
+   <div class="body"><div><ul>${ps.map(p=>`<li><a href="#prayer/${p.slug}" ${cur&&cur.slug===p.slug?'aria-current="page"':''}><span><span class="pt">${esc(p.title)}</span>${p.subtitle?`<span class="ps">${esc(p.subtitle)}</span>`:''}</span><span class="pg">p. ${p.page??''}</span></a></li>`).join('')}</ul></div></div></div>`}).join('');
+  return any?h:`<p class="empty">No prayers match “${esc(f)}”.</p>`;
+}
+const listPane=(cur)=>`<div class="appbar"><span class="brand">Prayer Book</span><span class="d">${RP.allPrayers.length} prayers</span></div>
+  <label class="search">${I.search}<input data-search type="search" placeholder="Search prayers" value="${esc(state.search)}" aria-label="Search prayers"></label><div id="seclist">${secList(state.search,cur)}</div>`;
+function readingPane(p){
+  const t=D.texts[p.slug]||{}, n=nextPrayer(p.slug), bm=state.bookmarks.includes(p.slug);
+  const body=t.items?`<ol>${t.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:paras(t.text).map(x=>`<p>${x}</p>`).join('');
+  return `<div class="rbar"><a class="back" href="#prayers">${I.back}${esc(p.section.title)}</a>
+   <button class="ib press" data-act="size" data-arg="-1" aria-label="Smaller text" style="font-size:14px;font-weight:600">A</button>
+   <button class="ib press" data-act="size" data-arg="1" aria-label="Larger text" style="font-size:20px;font-weight:600">A</button>
+   <button class="ib press" data-act="bookmark" data-arg="${p.slug}" data-bm="${p.slug}" aria-pressed="${bm}" aria-label="Bookmark">${I.bm}</button></div>
+   <article class="reading pane-in"><div class="rt"><span class="eyebrow">${esc(p.section.title)}</span><h1 style="margin-top:8px">${esc(p.title)}</h1>${p.subtitle?`<div class="sub">${esc(p.subtitle)}</div>`:''}<div class="meta">Page ${p.page??''} of the printed book</div></div>
+   <svg class="cross" viewBox="0 0 24 24"><path d="M12 2v20M7 7h10M8 16l8-3"/></svg>
+   ${t.rubric?`<p class="rubric">${esc(t.rubric).replace(/\n\n/g,'<br>')}</p>`:''}<div class="text">${body}</div>
+   ${n?`<a class="card next press" href="#prayer/${n.slug}"><span><span class="k">Next prayer</span><br><span class="v">${esc(n.title)}</span></span><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></a>`:''}</article>`;
+}
+const desk=()=>matchMedia('(min-width:1100px)').matches;
+S.prayers=()=> desk()? `<div class="two"><div class="l">${listPane()}</div><div>${readingPane(prayer('morning-trisagion'))}</div></div>` : listPane();
+S.prayer=(r)=>{const p=prayer(r.arg)||prayer('morning-trisagion'); return desk()?`<div class="two"><div class="l">${listPane(p)}</div><div>${readingPane(p)}</div></div>`:readingPane(p);};
+V.filter=(f)=>{document.getElementById('seclist').innerHTML=secList(f)};
+function dayHTML(s){
+  const d=RP.parse(s), info=dayInfo(d,state.style), f=info.fast;
+  return `<div class="day pane-in"><span class="eyebrow">${DOW[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}${state.style==='old'?` · Old Calendar ${MONTHS[info.church.getMonth()]} ${info.church.getDate()}`:''}</span>
+   <h3>${info.feast?esc(info.feast):'Saints of the day<span class="tag">sample</span>'}</h3>
+   ${info.feast?`<p style="color:var(--text-2);font-size:14.5px">One of the Twelve Great Feasts, from the app’s prayer book.</p>`:`<p style="color:var(--text-2);font-size:14.5px">The calendar has no saints data yet, so names would appear here.</p>`}
+   <dl><dt>Fast</dt><dd>${esc(f.name)}${f.day?` · day ${f.day}`:''}<br><span style="color:var(--text-2)">${esc(f.today)}</span></dd>
+   <dt>Epistle</dt><dd>${esc(info.epistle)}<span class="tag">sample</span></dd><dt>Gospel</dt><dd>${esc(info.gospel)}<span class="tag">sample</span></dd></dl></div>`;
+}
+S.calendar=()=>{const [y,m]=state.month, sel=state.day||ymd(NOW);
+ return `<div class="appbar"><span class="brand">Calendar</span><span class="d">${dstr}</span></div>
+ <div class="cal"><div>
+  <div class="seg" data-v="${state.style}" role="group" aria-label="Calendar style"><span class="pill"></span><button data-act="style" data-arg="new" aria-pressed="${state.style==='new'}">New Calendar</button><button data-act="style" data-arg="old" aria-pressed="${state.style==='old'}">Old Calendar</button></div>
+  <div class="mhead"><h2>${MONTHS[m]} <span>${y}</span></h2><span><button class="ib mv press" data-act="month" data-arg="-1" aria-label="Previous month">${I.back}</button> <button class="ib mv press" data-act="month" data-arg="1" aria-label="Next month">${I.chev.replace(' class="chev"','')}</button></span></div>
+  <div class="grid">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="dow">${x}</div>`).join('')}
+  ${monthCells(y,m).map(d=>{if(!d)return'<div></div>';const info=dayInfo(d,state.style),s=ymd(d);return `<button class="cell ${info.feast?'feast':''}" data-act="day" data-arg="${s}" aria-selected="${s===sel}" ${s===ymd(NOW)?'aria-current="date"':''} aria-label="${MONTHS[m]} ${d.getDate()}, ${esc(info.feast||'')} ${esc(info.fast.name)}">${d.getDate()}<i class="f ${info.fast.level}"></i></button>`}).join('')}</div>
+  <div class="legend"><span><i style="background:var(--crim-2)"></i>Strict fast</span><span><i style="background:#7a5f2a"></i>Fish, oil, wine</span><span><i style="background:#6a6170"></i>Wed/Fri fast</span><span style="color:var(--gold)">Gold date: great feast</span></div>
+ </div><aside class="card dpanel" id="dpanel">${dayHTML(sel)}</aside></div>`;};
+V.openDay=(s)=>{document.querySelectorAll('.cell').forEach(c=>c.setAttribute('aria-selected',c.dataset.arg===s));
+  if(desk()){document.getElementById('dpanel').innerHTML=dayHTML(s);return;}
+  document.getElementById('sheetbody').innerHTML=dayHTML(s); document.body.setAttribute('data-sheet','');};
+V.closeDay=()=>document.body.removeAttribute('data-sheet');
+S.stub=(r)=>`<p class="stub">The ${esc(r.name)} screen is outside this first round.</p>`;
+V.screens=S;
+function placePill(wrap,instant){const pill=wrap.querySelector('.pill'),b=wrap.querySelector('[aria-pressed=true]');if(!pill||!b)return;
+  if(instant)pill.style.transition='none'; pill.style.width=b.offsetWidth+'px'; pill.style.transform=`translateX(${b.offsetLeft}px)`; pill.style.top=b.offsetTop+'px'; pill.style.height=b.offsetHeight+'px';
+  if(instant)requestAnimationFrame(()=>pill.style.transition='');}
+V.after=()=>{document.body.removeAttribute('data-sheet');
+  const hs=document.querySelector('.hours'); if(hs){placePill(hs,true); const b=hs.querySelector('[aria-pressed=true]'); hs.scrollLeft=b.offsetLeft-20;
+   hs.querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{hs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===btn));placePill(hs);
+     document.getElementById('hourbody').innerHTML=hourBody(D.hours.find(h=>h.id===btn.dataset.hour));}));}
+  if(!desk()){const mo=document.querySelector('.m-only'); if(mo){const hc=document.getElementById('hourcard'); hc.after(mo);}}
+};
+})();
+</script></body></html>

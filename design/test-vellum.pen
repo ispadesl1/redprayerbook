@@ -1,0 +1,143 @@
+{
+  "version": "2.28",
+  "themes": {
+    "Mode": [
+      "Light",
+      "Night"
+    ]
+  },
+  "variables": {
+    "paper": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#F5EFE3"
+        },
+        {
+          "value": "#1C1814",
+          "theme": {
+            "Mode": "Night"
+          }
+        }
+      ]
+    },
+    "ink": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#1F1A16"
+        },
+        {
+          "value": "#F3E6D4",
+          "theme": {
+            "Mode": "Night"
+          }
+        }
+      ]
+    },
+    "rubric": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#9B1C1C"
+        },
+        {
+          "value": "#E08A7E",
+          "theme": {
+            "Mode": "Night"
+          }
+        }
+      ]
+    },
+    "rule": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#D8CAB2"
+        },
+        {
+          "value": "#4A3F34",
+          "theme": {
+            "Mode": "Night"
+          }
+        }
+      ]
+    }
+  },
+  "children": [
+    {
+      "type": "page",
+      "id": "page-test",
+      "name": "Vellum Test",
+      "children": [
+        {
+          "type": "frame",
+          "id": "test-home-card",
+          "name": "Test — Vellum Header",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 220,
+          "fill": "$paper",
+          "stroke": "$rule",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "padding": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "gap": 12,
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "test-date",
+              "name": "Date",
+              "content": "THURSDAY, 19 NOVEMBER 2026",
+              "fontFamily": "EB Garamond",
+              "fontSize": 13,
+              "fontWeight": "500",
+              "letterSpacing": 1.2,
+              "fill": "$ink",
+              "textAlign": "center"
+            },
+            {
+              "type": "text",
+              "id": "test-cross",
+              "name": "Cross",
+              "content": "✠",
+              "fontFamily": "EB Garamond",
+              "fontSize": 16,
+              "fill": "$rubric",
+              "textAlign": "center"
+            },
+            {
+              "type": "text",
+              "id": "test-title",
+              "name": "Title",
+              "content": "The Red Prayer Book",
+              "fontFamily": "EB Garamond",
+              "fontSize": 28,
+              "fontWeight": "500",
+              "fill": "$ink",
+              "textAlign": "center"
+            },
+            {
+              "type": "text",
+              "id": "test-sub",
+              "name": "Subtitle",
+              "content": "Small .pen schema v2.28 format test",
+              "fontFamily": "EB Garamond",
+              "fontSize": 16,
+              "fontStyle": "italic",
+              "fill": "$rubric",
+              "textAlign": "center"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
