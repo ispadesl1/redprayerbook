@@ -10,7 +10,7 @@ import { usePalette } from "@/hooks/usePalette";
 import { CALENDAR_CREDIT, fastLines, MONTHS } from "@/lib/calendar";
 import { incrementBadge } from "@/lib/badges";
 import { localYmd, usePrefs } from "@/lib/prefs";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 
 export default function Calendar() {
   const C = usePalette();
@@ -61,7 +61,7 @@ export default function Calendar() {
 
   return (
     <ManuscriptScroll inTabs margin={showMargin ? margin : undefined}>
-      <Text style={{ fontFamily: fonts.medium, fontSize: 34, color: C.ink, textAlign: "center" }}>Calendar</Text>
+      <Text style={[type.title34, { color: C.ink, textAlign: "center" }]}>Calendar</Text>
       <View accessibilityRole="radiogroup" style={{ flexDirection: "row", justifyContent: "center", gap: 18, marginTop: 8 }}>
         {(["new", "old"] as const).map((item) => {
           const on = style === item;
@@ -94,7 +94,7 @@ export default function Calendar() {
         <IconPress label="Previous month" onPress={() => shift(-1)}>
           <Text style={{ color: C.ink, fontFamily: fonts.regular, fontSize: 22, lineHeight: 26 }}>‹</Text>
         </IconPress>
-        <Text style={{ fontFamily: fonts.medium, fontSize: 26, color: C.ink }}>
+        <Text style={[type.title26, { color: C.ink }]}>
           {MONTHS[month]}{" "}
           <Text style={{ fontVariant: ["oldstyle-nums"] }}>{year}</Text>
         </Text>

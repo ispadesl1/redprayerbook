@@ -76,7 +76,7 @@ export function WeekStrip({
               <Text numberOfLines={1} maxFontSizeMultiplier={1.6} style={face("medium", 12, on ? C.onRubric : C.ink2, 1.2)}>
                 {WEEKDAYS[date.getDay()][0]}
               </Text>
-              <Text numberOfLines={1} maxFontSizeMultiplier={1.6} style={face("semibold", 18, color, 1.2)}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.6} style={[face("semibold", 18, color, 1.2), { fontVariant: ["tabular-nums"] }]}>
                 {date.getDate()}
               </Text>
               <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: feast ? (on ? C.onRubric : C.rubric) : "transparent" }} />

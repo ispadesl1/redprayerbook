@@ -10,7 +10,7 @@ import { useFrame } from "@/components/ui/manuscript";
 import { useLargeText } from "@/hooks/useLargeText";
 import { usePalette } from "@/hooks/usePalette";
 import { hitTarget, layout, rounded } from "@/theme/spacing";
-import { face } from "@/theme/typography";
+import { face, type } from "@/theme/typography";
 
 /** The margin on each side of the reading column. */
 export const SCREEN_SIDE = 20;
@@ -132,7 +132,7 @@ export function ScreenTitle({ eyebrow, title, subtitle }: { eyebrow: string; tit
   return (
     <View style={{ gap: 4 }}>
       <Eyebrow>{eyebrow}</Eyebrow>
-      <Text accessibilityRole="header" style={face("medium", 30, C.ink, 1.2)}>
+      <Text accessibilityRole="header" style={[type.display30, { color: C.ink }]}>
         {title}
       </Text>
       {subtitle ? <Text style={face("italic", 16, C.ink2)}>{subtitle}</Text> : null}

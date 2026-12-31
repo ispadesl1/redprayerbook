@@ -27,6 +27,23 @@ export const type = {
   h1: { fontFamily: fonts.medium, fontSize: 34, lineHeight: 40 },
   h2: { fontFamily: fonts.medium, fontSize: 26, lineHeight: 32 },
   h3: { fontFamily: fonts.medium, fontSize: 21, lineHeight: 28 },
+  // Headlines already on screen whose size or leading is not h1, h2, or h3. Kept exact.
+  /** 32 on 38. An hour, a saint, and connecting the service. */
+  display32: { fontFamily: fonts.medium, fontSize: 32, lineHeight: 38 },
+  /** 30 on 36. Screen titles. The same leading as face(medium, 30, …, 1.2). */
+  display30: { fontFamily: fonts.medium, fontSize: 30, lineHeight: 36 },
+  /** 28 on 34. Fasting, an intention, the companion, and unread settings. */
+  display28: { fontFamily: fonts.medium, fontSize: 28, lineHeight: 34 },
+  /** 27 on 32. The hour on Home. One point above h2, with h2’s leading. */
+  display27: { fontFamily: fonts.medium, fontSize: 27, lineHeight: 32 },
+  /** 26 on 30. A Bible title and the readings date. h2 is 26 on 32. */
+  display26: { fontFamily: fonts.medium, fontSize: 26, lineHeight: 30 },
+  /** 34, with the face’s own leading. Calendar, and the name on You. h1 is 34 on 40. */
+  title34: { fontFamily: fonts.medium, fontSize: 34 },
+  /** 28, with the face’s own leading. A note’s title. */
+  title28: { fontFamily: fonts.medium, fontSize: 28 },
+  /** 26, with the face’s own leading. The month on Calendar. h2 is 26 on 32. */
+  title26: { fontFamily: fonts.medium, fontSize: 26 },
   body: { fontFamily: fonts.regular, fontSize: 18, lineHeight: 28 },
   serifBody: { fontFamily: fonts.regular, fontSize: 20.5, lineHeight: 33 },
   caption: { fontFamily: fonts.italic, fontSize: 16, lineHeight: 22 },

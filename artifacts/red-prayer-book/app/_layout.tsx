@@ -26,7 +26,7 @@ import { useReminderTaps } from "@/hooks/useReminderTaps";
 import { useStackOptions } from "@/hooks/useStackOptions";
 import { initNotifications } from "@/lib/notifications";
 import { loadPrefs, usePrefs } from "@/lib/prefs";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -66,7 +66,7 @@ function SettingsUnread({ onRetry }: { onRetry: () => void }) {
   return (
     <View style={{ flex: 1, backgroundColor: C.paper, alignItems: "center", justifyContent: "center", paddingHorizontal: 32 }}>
       <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 22, lineHeight: 28 }}>✠</Text>
-      <Text style={{ fontFamily: fonts.medium, fontSize: 28, lineHeight: 34, color: C.ink, textAlign: "center", marginTop: 16 }}>
+      <Text style={[type.display28, { color: C.ink, textAlign: "center", marginTop: 16 }]}>
         Your settings could not be read
       </Text>
       <Text style={{ fontFamily: fonts.italic, fontSize: 18, lineHeight: 28, color: C.ink2, textAlign: "center", marginTop: 12 }}>

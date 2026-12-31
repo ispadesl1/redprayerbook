@@ -15,7 +15,7 @@ import { goBack } from "@/lib/navigation";
 import { getAllPrayers, getPrayerBySlug, PRAYER_SECTIONS, type Prayer } from "@/lib/prayers";
 import { usePrefs } from "@/lib/prefs";
 import { layout } from "@/theme/spacing";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 
 export default function PrayerDetail() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -124,7 +124,7 @@ export default function PrayerDetail() {
         >
           <View style={{ width: "100%", maxWidth: layout.column }}>
             <View style={{ alignItems: "center", paddingTop: 12 }}>
-              <Text style={{ fontFamily: fonts.medium, fontSize: 34, lineHeight: 40, color: C.ink, textAlign: "center" }}>
+              <Text style={[type.h1, { color: C.ink, textAlign: "center" }]}>
                 {prayer.title}
               </Text>
               {prayer.subtitle ? (

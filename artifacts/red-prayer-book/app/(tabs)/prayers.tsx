@@ -10,7 +10,7 @@ import { getPrayerBySlug, PRAYER_SECTIONS, type Prayer, type PrayerSection } fro
 import { localYmd, usePrefs } from "@/lib/prefs";
 import { prayedLine } from "@/lib/rules";
 import { EASE_OUT, motion } from "@/theme/motion";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 
@@ -125,7 +125,7 @@ export default function Prayers() {
 
   return (
     <ManuscriptScroll inTabs margin={showMargin ? margin : undefined}>
-      <Text style={{ fontFamily: fonts.medium, fontSize: 34, lineHeight: 40, color: C.ink, textAlign: "center" }}>
+      <Text style={[type.h1, { color: C.ink, textAlign: "center" }]}>
         The Prayer Book
       </Text>
       <Text style={{ fontFamily: fonts.italic, fontSize: 17, color: C.ink2, textAlign: "center", marginTop: 6 }}>

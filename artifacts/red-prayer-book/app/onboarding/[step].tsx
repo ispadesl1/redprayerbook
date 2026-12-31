@@ -7,7 +7,7 @@ import { focusRing, useFrame } from "@/components/ui/manuscript";
 import { usePalette } from "@/hooks/usePalette";
 import { usePrefs } from "@/lib/prefs";
 import { EASE_OUT } from "@/theme/motion";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 
 const WELCOME = [
   {
@@ -48,7 +48,7 @@ function StepCopy({ title, body, token }: { title: string; body: string; token: 
   const bodyStyle = useAnimatedStyle(() => ({ opacity: bodyOpacity.value, transform: [{ translateY: bodyY.value }] }));
   return (
     <>
-      <Animated.Text style={[{ fontFamily: fonts.medium, fontSize: 34, lineHeight: 40, color: C.ink, textAlign: "center", marginTop: 28 }, titleStyle]}>
+      <Animated.Text style={[type.h1, { color: C.ink, textAlign: "center", marginTop: 28 }, titleStyle]}>
         {title}
       </Animated.Text>
       <Animated.Text style={[{ fontFamily: fonts.italic, fontSize: 19, lineHeight: 30, color: C.ink2, textAlign: "center", marginTop: 18 }, bodyStyle]}>

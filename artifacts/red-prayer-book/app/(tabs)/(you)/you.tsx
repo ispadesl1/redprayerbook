@@ -12,7 +12,7 @@ import { BADGE_DEFS, badgeProgressForDisplay, getAllBadgeProgress, vespersDays, 
 import { commemorationLabel, saintOfTheDay } from "@/lib/calendar";
 import { getStreakData, listActivity, recordStreakToday, type ActivityEntry, type StreakData } from "@/lib/db";
 import { usePrefs } from "@/lib/prefs";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -73,7 +73,7 @@ export default function You() {
             <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 18 }}>Settings</Text>
           </PressableScale>
         </View>
-        <Text style={{ fontFamily: fonts.medium, fontSize: 34, color: C.ink }}>{name}</Text>
+        <Text style={[type.title34, { color: C.ink }]}>{name}</Text>
         {!displayName.trim() ? (
           <PressableScale onPress={() => setNaming(true)} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
             <Text style={{ fontFamily: fonts.italic, fontSize: 16, color: C.ink2 }}>Add your name</Text>

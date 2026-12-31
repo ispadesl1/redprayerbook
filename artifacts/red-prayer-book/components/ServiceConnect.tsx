@@ -4,7 +4,7 @@ import { focusRing, ManuscriptScroll } from "@/components/ui/manuscript";
 import { usePalette } from "@/hooks/usePalette";
 import { goBack } from "@/lib/navigation";
 import { SERVICE_README } from "@/lib/service";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 
 const STEPS = [
   "Install dependencies with pnpm install.",
@@ -60,7 +60,7 @@ export function ServiceConnect({
         ) : null}
         {!checking ? (
         <>
-        <Text style={{ fontFamily: fonts.medium, fontSize: 32, lineHeight: 38, color: C.ink, textAlign: "center", marginTop: 16 }}>
+        <Text style={[type.display32, { color: C.ink, textAlign: "center", marginTop: 16 }]}>
           Connect the service
         </Text>
         <Text style={{ fontFamily: fonts.italic, fontSize: 18, lineHeight: 28, color: C.ink2, textAlign: "center", marginTop: 12 }}>
