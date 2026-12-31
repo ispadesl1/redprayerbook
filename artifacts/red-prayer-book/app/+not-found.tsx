@@ -2,7 +2,7 @@ import { Link, Stack } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
 import { useColors } from "@/hooks/useColors";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 
 export default function NotFoundScreen() {
   const colors = useColors();
@@ -32,11 +32,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 20,
   },
-  title: {
-    fontFamily: fonts.medium,
-    fontSize: 22,
-    lineHeight: 28,
-  },
+  title: type.display22,
   link: {
     marginTop: 15,
     paddingVertical: 15,

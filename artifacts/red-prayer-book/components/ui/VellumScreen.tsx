@@ -118,7 +118,7 @@ export function TopBar({
         </PressableScale>
       </View>
       {title ? (
-        <Text accessibilityRole="header" style={[face("medium", 22, C.ink), { textAlign: "center" }]}>
+        <Text accessibilityRole="header" style={[type.display22Bar, { color: C.ink, textAlign: "center" }]}>
           {title}
         </Text>
       ) : null}

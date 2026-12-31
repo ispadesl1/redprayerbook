@@ -164,7 +164,7 @@ export default function IntentionScreen() {
           <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 22, lineHeight: 26 }}>‹</Text>
         </Pressable>
         <View style={{ flex: 1, paddingLeft: 8 }}>
-          <Text style={{ color: C.ink, fontFamily: fonts.medium, fontSize: 22, lineHeight: 28 }}>
+          <Text style={[type.display22, { color: C.ink }]}>
             Compose a prayer
           </Text>
           <Text style={{ color: C.ink2, fontFamily: fonts.italic, fontSize: 16, lineHeight: 22 }}>For what you are carrying</Text>

@@ -135,7 +135,7 @@ function DayOfTheChurch({ day, other, style }: { day: LiturgicalDay; other: Litu
           {day.tone === null ? null : <Text style={face("medium", 14, C.ink2)}>Tone {day.tone}</Text>}
         </View>
         {heading ? (
-          <Text accessibilityRole="header" style={face("medium", 22, C.ink, 1.15)}>
+          <Text accessibilityRole="header" style={[type.display22Close, { color: C.ink }]}>
             {heading}
           </Text>
         ) : null}

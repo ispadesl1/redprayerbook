@@ -112,7 +112,7 @@ function NoteEditor({ id }: { id: string }) {
               returnKeyType="next"
               submitBehavior="submit"
               onSubmitEditing={() => bodyRef.current?.focus()}
-              style={[type.title28, { minHeight: hitTarget, paddingVertical: 0, color: C.ink }, unboxed]}
+              style={[type.note28, { minHeight: hitTarget, paddingVertical: 0, color: C.ink }, unboxed]}
               {...field}
             />
             <CardRule />

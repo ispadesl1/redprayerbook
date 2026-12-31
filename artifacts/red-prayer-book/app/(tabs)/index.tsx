@@ -192,7 +192,7 @@ function SaintPlate({
       ) : (
         <View style={{ marginTop: 8, minHeight: 96 }}>
           <Text style={{ fontFamily: fonts.regular, fontSize: 18, lineHeight: 22, color: C.rubric }}>✠</Text>
-          <Text style={{ fontFamily: fonts.medium, fontSize: 20, lineHeight: 26, color: C.ink, marginTop: 4 }}>
+          <Text style={[type.display20, { color: C.ink, marginTop: 4 }]}>
             {name || (failed ? "Commemorations unavailable" : " ")}
           </Text>
           {season ? (

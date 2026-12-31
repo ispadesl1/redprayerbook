@@ -49,7 +49,7 @@ export function ServiceConnect({
         >
           <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 22, lineHeight: 26 }}>‹</Text>
         </Pressable>
-        <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 22, lineHeight: 28, color: C.ink }}>{title}</Text>
+        <Text style={[type.display22, { flex: 1, color: C.ink }]}>{title}</Text>
       </View>
       <ManuscriptScroll>
         <Text style={{ textAlign: "center", color: C.rubric, fontFamily: fonts.regular, fontSize: 22, lineHeight: 28 }}>✠</Text>

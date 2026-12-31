@@ -73,7 +73,7 @@ export default function You() {
             <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 18 }}>Settings</Text>
           </PressableScale>
         </View>
-        <Text style={[type.title34, { color: C.ink }]}>{name}</Text>
+        <Text style={[type.name34, { color: C.ink }]}>{name}</Text>
         {!displayName.trim() ? (
           <PressableScale onPress={() => setNaming(true)} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
             <Text style={{ fontFamily: fonts.italic, fontSize: 16, color: C.ink2 }}>Add your name</Text>
@@ -120,7 +120,7 @@ export default function You() {
       <EaseModal visible={!!selected} onClose={() => setBadgeId(null)}>
         {selected ? (
           <View style={{ backgroundColor: C.paper, padding: 24 }}>
-            <Text style={{ fontFamily: fonts.medium, fontSize: 24, color: C.ink, textAlign: "center" }}>{selected.label}</Text>
+            <Text style={[type.title24, { color: C.ink, textAlign: "center" }]}>{selected.label}</Text>
             <Text style={{ fontFamily: fonts.italic, fontSize: 17, color: C.ink2, textAlign: "center", marginTop: 8 }}>{selected.description}</Text>
             <Text style={{ fontFamily: fonts.regular, fontSize: 18, color: C.ink, textAlign: "center", marginTop: 12 }}>
               {badges[selected.id] ?? 0} / {selected.max}
