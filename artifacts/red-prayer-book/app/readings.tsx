@@ -16,7 +16,8 @@ import { goBackOr, placeFrom } from "@/lib/navigation";
 import { localYmd, usePrefs, type CalendarStyle } from "@/lib/prefs";
 import { CALENDAR_NAMES, churchDate, dateFromYmd, dayNames, firstReading, numbered, otherCalendar, readingIn, weekOf } from "@/lib/readings";
 import { rounded } from "@/theme/spacing";
-import { face, type } from "@/theme/typography";
+import { face, headline, type } from "@/theme/typography";
+import { SaintMark } from "@/components/saints/SaintMark";
 
 const CALENDARS = (["new", "old"] as const).map((value) => ({ value, label: CALENDAR_NAMES[value] }));
 
@@ -126,23 +127,40 @@ export default function ReadingsScreen() {
 /** The church date, feast and fast, and where the other calendar stands on the same day. */
 function DayOfTheChurch({ day, other, style }: { day: LiturgicalDay; other: LiturgicalDay | undefined; style: CalendarStyle }) {
   const C = usePalette();
+  const night = usePrefs((state) => state.appearance) === "night";
   const { heading, also } = dayNames(day);
+  const dateColor = day.greatFeast ? (night ? C.ornamentGold : C.oxblood) : C.rubric;
   return (
     <View accessibilityLiveRegion="polite" style={{ gap: 8 }}>
-      <Card style={{ gap: 3, paddingVertical: 8, paddingHorizontal: 13 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <Text style={[face("semibold", 14, C.rubric), { flexShrink: 1 }]}>Church date {churchDate(day)}</Text>
-          {day.tone === null ? null : <Text style={face("medium", 14, C.ink2)}>Tone {day.tone}</Text>}
-        </View>
-        {heading ? (
-          <Text accessibilityRole="header" style={[type.display22Close, { color: C.ink }]}>
-            {heading}
-          </Text>
-        ) : null}
-        {also ? <Text style={face("italic", 14, C.ink2, 1.25)}>{also}</Text> : null}
-        <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
-          <Text style={[face("semibold", 11, C.liturgicalGreen), { letterSpacing: 1.1 }]}>FAST</Text>
-          <Text style={[face("regular", 14, C.ink), { flex: 1 }]}>{fastSummary(day)}</Text>
+      <Card
+        style={{
+          gap: 3,
+          paddingVertical: 8,
+          paddingHorizontal: 13,
+          marginTop: day.greatFeast ? 12 : 0,
+          borderColor: day.greatFeast ? C.ornamentGold : undefined,
+        }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <SaintMark name={heading} also={also ?? ""} size={72} greatFeast={day.greatFeast} />
+          <View style={{ flex: 1, gap: 3 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <Text style={[face("semibold", 14, dateColor), { flexShrink: 1 }]}>
+                Church date {churchDate(day)}
+              </Text>
+              {day.tone === null ? null : <Text style={face("medium", 14, C.ink2)}>Tone {day.tone}</Text>}
+            </View>
+            {heading ? (
+              <Text accessibilityRole="header" style={[headline("display22Close", heading), { color: C.ink }]}>
+                {heading}
+              </Text>
+            ) : null}
+            {also ? <Text style={face("italic", 14, C.ink2, 1.25)}>{also}</Text> : null}
+            <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
+              <Text style={[face("semibold", 11, C.liturgicalGreen), { letterSpacing: 1.1 }]}>FAST</Text>
+              <Text style={[face("regular", 14, C.ink), { flex: 1 }]}>{fastSummary(day)}</Text>
+            </View>
+          </View>
         </View>
       </Card>
       {other ? (

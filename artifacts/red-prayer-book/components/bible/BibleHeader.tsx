@@ -8,7 +8,7 @@ import { PressableScale } from "@/components/ui/PressableScale";
 import { useLargeText } from "@/hooks/useLargeText";
 import { usePalette } from "@/hooks/usePalette";
 import { hitTarget, rounded } from "@/theme/spacing";
-import { type } from "@/theme/typography";
+import { headline } from "@/theme/typography";
 
 const ARROW = 16;
 const ARROW_GAP = 6;
@@ -37,7 +37,7 @@ export function BibleHeader({
     if (Platform.OS === "web") setLongestWord((words.current as unknown as HTMLElement).offsetWidth);
     else words.current?.measure((_x, _y, width) => setLongestWord(width));
   }, [title]);
-  const titleType = [type.display26, { color: C.ink }];
+  const titleType = [headline("display26", title), { color: C.ink }];
   // Holds "1 Thessalonians" and "(Ecclesiasticus) 1" together. Large text needs every place where a line can break.
   const kept = useLargeText() ? title : title.replace(/^(\d) /, "$1\u00a0").replace(/ (\S+) (\d+)$/, " $1\u00a0$2");
   return (

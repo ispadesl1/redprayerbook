@@ -4,6 +4,7 @@ import { PressableScale } from "@/components/ui/PressableScale";
 import { Sheet } from "@/components/ui/Sheet";
 import { usePalette } from "@/hooks/usePalette";
 import { formatReference, type BibleBook } from "@/lib/bible-structure";
+import { readerHeading } from "@/lib/bible-text";
 import { rounded } from "@/theme/spacing";
 import { face } from "@/theme/typography";
 
@@ -28,7 +29,7 @@ export function ChapterSheet({
   const scroll = useRef<ScrollView>(null);
   const rowsAbove = current ? Math.floor(book.chapters.indexOf(current) / PER_ROW) - 2 : 0;
   return (
-    <Sheet open={open} onClose={onClose} title={book.name} scrollRef={scroll}>
+    <Sheet open={open} onClose={onClose} title={readerHeading(book)} scrollRef={scroll}>
       <View
         onLayout={() => {
           if (rowsAbove > 0) scroll.current?.scrollTo({ y: rowsAbove * CELL, animated: false });

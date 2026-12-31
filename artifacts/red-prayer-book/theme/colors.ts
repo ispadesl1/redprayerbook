@@ -32,6 +32,10 @@ export type Palette = {
   textMuted: string;
   textGold: string;
   white: string;
+  /** Scroll roller, the hairline inside an icon ring, and the great-feast date in light. Never body text. */
+  oxblood: string;
+  /** Icon rings, ornaments, step-8 stars, the great-feast frame, and placeholder rating stars. Not the rubric. */
+  ornamentGold: string;
 };
 
 const light: Palette = {
@@ -68,6 +72,8 @@ const light: Palette = {
   textMuted: "#574C42",
   textGold: "#9B1C1C",
   white: "#FBF5EA",
+  oxblood: "#3A1518",
+  ornamentGold: "#C9A45C",
 };
 
 const night: Palette = {
@@ -104,6 +110,8 @@ const night: Palette = {
   textMuted: "#CDBBA4",
   textGold: "#E08A7E",
   white: "#F6EDE0",
+  oxblood: "#3A1518",
+  ornamentGold: "#C9A45C",
 };
 
 export const palettes = { light, night };
