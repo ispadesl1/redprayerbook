@@ -74,12 +74,6 @@ function allo(spec: HeadlineSpec): TextStyle {
   return style;
 }
 
-function fallbackFace(script: Exclude<HeadlineScript, "latin">): string {
-  if (script === "slavonic") return fonts.slavonic;
-  if (script === "civil") return fonts.civil;
-  return fonts.medium;
-}
-
 /** The face a Bible version already uses for its letters. */
 export type KnownFace = "regular" | "slavonic" | "civil";
 
@@ -89,12 +83,17 @@ function scriptOfChar(char: string): "latin" | "greek" | "cyrillic" {
   return "latin";
 }
 
-function faceForRun(script: "latin" | "greek" | "cyrillic", sample: string, known?: KnownFace): { family: string; original: boolean } {
+/** One Cyrillic face for a whole headline, so a title never mixes Ponomar with the civil face. */
+function cyrillicFamily(text: string, known?: KnownFace): string {
+  if (known === "civil") return fonts.civil;
+  if (known === "slavonic" || SLAVONIC_LETTERS.test(text)) return fonts.slavonic;
+  return fonts.civil;
+}
+
+function faceForRun(script: "latin" | "greek" | "cyrillic", text: string, known?: KnownFace): { family: string; original: boolean } {
   if (script === "latin") return { family: fonts.display, original: false };
   if (script === "greek") return { family: fonts.medium, original: true };
-  if (known === "slavonic" || (known !== "civil" && SLAVONIC_LETTERS.test(sample))) return { family: fonts.slavonic, original: true };
-  if (known === "civil" || script === "cyrillic") return { family: fonts.civil, original: true };
-  return { family: fallbackFace("greek"), original: true };
+  return { family: cyrillicFamily(text, known), original: true };
 }
 
 function styleFor(spec: HeadlineSpec, family: string, original: boolean): TextStyle {
@@ -105,12 +104,14 @@ function styleFor(spec: HeadlineSpec, family: string, original: boolean): TextSt
 }
 
 /**
- * One style when the headline is a single script. English stays Allo. A known Bible face wins over
- * guessing for Cyrillic, so traditional Slavonic is not drawn with the civil face.
+ * One style for the whole headline. English stays Allo. A headline with Greek or Cyrillic takes the
+ * first of those faces, so “Saint Νικόλαος” is not drawn in Allo.
  */
 export function headline(token: HeadlineToken, text: string, known?: KnownFace): TextStyle {
-  const [first] = headlineRuns(token, text, known);
-  return first?.style ?? allo(HEADLINES[token] as HeadlineSpec);
+  const spec = HEADLINES[token] as HeadlineSpec;
+  const runs = headlineRuns(token, text, known);
+  const nonLatin = runs.find((run) => run.style.fontFamily !== fonts.display);
+  return nonLatin?.style ?? runs[0]?.style ?? allo(spec);
 }
 
 /**
@@ -128,7 +129,7 @@ export function headlineRuns(token: HeadlineToken, text: string, known?: KnownFa
   }
   if (parts.length === 0) return [{ text: "", style: allo(spec) }];
   return parts.map((part) => {
-    const face = faceForRun(part.script, part.text, known);
+    const face = faceForRun(part.script, text, known);
     return { text: part.text, style: styleFor(spec, face.family, face.original) };
   });
 }

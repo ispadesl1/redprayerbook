@@ -18,7 +18,7 @@ import { CALENDAR_NAMES, churchDate, dateFromYmd, dayNames, firstReading, number
 import { rounded } from "@/theme/spacing";
 import { face, headline, type } from "@/theme/typography";
 import { SaintMark } from "@/components/saints/SaintMark";
-import { feastFrameFor } from "@/lib/saint-icons";
+import { feastFrameFor, portraitName } from "@/lib/saint-icons";
 
 const CALENDARS = (["new", "old"] as const).map((value) => ({ value, label: CALENDAR_NAMES[value] }));
 
@@ -131,6 +131,7 @@ function DayOfTheChurch({ day, other, style }: { day: LiturgicalDay; other: Litu
   const night = usePrefs((state) => state.appearance) === "night";
   const { width } = useWindowDimensions();
   const { heading, also } = dayNames(day);
+  const iconName = portraitName(heading, day);
   const dateColor = day.greatFeast ? (night ? C.ornamentGold : C.oxblood) : C.rubric;
   return (
     <View accessibilityLiveRegion="polite" style={{ gap: 8 }}>
@@ -144,7 +145,7 @@ function DayOfTheChurch({ day, other, style }: { day: LiturgicalDay; other: Litu
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <SaintMark name={heading} size={width < 360 ? 56 : 72} greatFeast={feastFrameFor(heading, day)} />
+          <SaintMark name={iconName} size={width < 360 ? 56 : 72} greatFeast={feastFrameFor(iconName, day)} />
           <View style={{ flex: 1, gap: 3 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <Text style={[face("semibold", 14, dateColor), { flexShrink: 1 }]}>

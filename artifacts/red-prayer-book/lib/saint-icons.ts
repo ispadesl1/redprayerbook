@@ -1,4 +1,5 @@
 import type { ImageSourcePropType } from "react-native";
+import { isSeasonLabel, saintOfTheDay, type LiturgicalDay } from "@/lib/calendar";
 
 export type SaintIcon = {
   id: string;
@@ -53,6 +54,15 @@ export const SAINT_ICONS: readonly SaintIcon[] = [
     matches: (name) => /Nicholas.*(Myra|Wonderworker)|Wonderworker.*Nicholas/i.test(name),
   },
 ];
+
+/**
+ * The name a portrait may use. A season heading such as “Sunday after Nativity” uses the saint of
+ * the day. Any other heading, including another saint’s name, is used as it stands.
+ */
+export function portraitName(heading: string, day: LiturgicalDay | undefined): string {
+  if (!day || !isSeasonLabel(heading)) return heading;
+  return saintOfTheDay(day) || heading;
+}
 
 /** A portrait for this one name, or null. Secondary names are never consulted. */
 export function saintIconFor(name: string): SaintIcon | null {

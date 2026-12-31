@@ -536,13 +536,12 @@ function Opening({ intro, still, onSkip }: { intro: boolean; still: boolean; onS
 function DevicePreview({ which }: { which: PreviewId }) {
   const night = usePrefs((state) => state.appearance) === "night";
   return (
-    <View style={{ flexGrow: 1, flexBasis: 320, minHeight: 320, maxHeight: 460, alignItems: "center", justifyContent: "center", marginVertical: 8 }}>
+    <View style={{ flex: 1, minHeight: 180, alignItems: "center", justifyContent: "center", marginVertical: 8 }}>
       <View
         style={{
           width: 220,
-          flexGrow: 1,
-          flexBasis: 320,
-          minHeight: 320,
+          flex: 1,
+          minHeight: 180,
           maxHeight: 460,
           borderRadius: 28,
           overflow: "hidden",
@@ -592,7 +591,7 @@ function Reminders({ still }: { still: boolean }) {
               borderColor: on ? C.rubric : C.rule,
             }}
           >
-            <View style={{ flex: 1, alignSelf: "stretch", gap: 3 }}>
+            <View style={{ flex: 1, gap: 3 }}>
               <Text maxFontSizeMultiplier={1.4} style={{ color: C.ink, fontFamily: fonts.medium, fontSize: 18 }}>
                 {row.title}
               </Text>
@@ -1084,65 +1083,91 @@ function stepBody(
   return <Plans selected={plan} onSelect={setPlan} />;
 }
 
-function Enter({ token, direction, play, center, children }: { token: string; direction: 1 | -1; play: boolean; center?: boolean; children: ReactNode }) {
+/** Back row, the gap under it, and the progress bar. The scroll clears this when the header overlays it. */
+const CHROME_BLOCK = 55;
+const CONTINUE_BLOCK = 52;
+
+type Pane = {
+  id: number;
+  step: OnboardingStep;
+  direction: 1 | -1;
+  intro: boolean;
+  enter: boolean;
+};
+
+/**
+ * One mounted step. It stays absolutely filled in the same stage, so leaving does not remount it
+ * or move it. The header and the pinned Continue live outside this view.
+ */
+function StepPane({
+  id,
+  step,
+  live,
+  enter,
+  direction,
+  still,
+  onDone,
+  children,
+}: {
+  id: number;
+  step: OnboardingStep;
+  live: boolean;
+  enter: boolean;
+  direction: 1 | -1;
+  still: boolean;
+  onDone: (id: number) => void;
+  children: ReactNode;
+}) {
   const reduced = useReducedMotion();
-  const opacity = useSharedValue(play ? 0 : 1);
-  const y = useSharedValue(0);
-  const scale = useSharedValue(1);
-  const first = useRef(true);
+  const quiet = still || reduced;
+  const opacity = useSharedValue(enter && !still ? 0 : 1);
+  const y = useSharedValue(enter && !quiet ? (direction > 0 ? 12 : -8) : 0);
+  const scale = useSharedValue(enter && !quiet ? (direction > 0 ? 0.96 : 1.03) : 1);
+  const leaveDir = useRef(direction);
+  leaveDir.current = direction;
+  const done = useRef(onDone);
+  done.current = onDone;
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      opacity.set(1);
-      y.set(0);
-      scale.set(1);
-      return;
-    }
-    if (!play) {
-      opacity.set(1);
-      y.set(0);
-      scale.set(1);
-      return;
-    }
+    if (!enter || still) return;
     if (reduced) {
-      opacity.set(0);
       y.set(0);
       scale.set(1);
       opacity.set(withTiming(1, { duration: 150, ...FADE }));
       return;
     }
-    opacity.set(0);
-    y.set(direction > 0 ? 12 : -8);
-    scale.set(direction > 0 ? 0.96 : 1.03);
     opacity.set(withTiming(1, { duration: 160, easing: EASE_OUT }));
     y.set(withTiming(0, { duration: 240, easing: EASE_OUT }));
     scale.set(withTiming(1, { duration: 240, easing: EASE_OUT }));
-  }, [direction, opacity, play, reduced, scale, token, y]);
-  const style = useAnimatedStyle(() => ({
-    opacity: opacity.get(),
-    transform: [{ translateY: y.get() }, { scale: scale.get() }],
-  }));
-  return <Animated.View style={[{ flexGrow: 1, alignSelf: "stretch", justifyContent: center ? "center" : "flex-start" }, style]}>{children}</Animated.View>;
-}
-
-function Leave({ direction, generation, onDone, children }: { direction: 1 | -1; generation: number; onDone: (generation: number) => void; children: ReactNode }) {
-  const reduced = useReducedMotion();
-  const opacity = useSharedValue(1);
-  const scale = useSharedValue(1);
+  }, [enter, opacity, reduced, scale, still, y]);
   useEffect(() => {
+    if (live) return;
+    const notify = () => done.current(id);
+    if (still) {
+      notify();
+      return;
+    }
     const finish = (finished?: boolean) => {
-      if (finished) runOnJS(onDone)(generation);
+      if (finished) runOnJS(notify)();
     };
     if (reduced) {
       opacity.set(withTiming(0, { duration: 150, ...FADE }, finish));
       return;
     }
     opacity.set(withTiming(0, { duration: 180, easing: EASE_OUT }, finish));
-    scale.set(withTiming(direction > 0 ? 0.97 : 1.02, { duration: 180, easing: EASE_OUT }));
-  }, [direction, generation, opacity, reduced, scale]);
-  const style = useAnimatedStyle(() => ({ opacity: opacity.get(), transform: [{ scale: scale.get() }] }));
+    scale.set(withTiming(leaveDir.current > 0 ? 0.97 : 1.02, { duration: 180, easing: EASE_OUT }));
+  }, [id, live, opacity, reduced, scale, still]);
+  const style = useAnimatedStyle(() => ({
+    opacity: opacity.get(),
+    transform: [{ translateY: y.get() }, { scale: scale.get() }],
+  }));
+  const phase = live ? "live" : "leave";
   return (
-    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }, style]}>
+    <Animated.View
+      pointerEvents={live ? "auto" : "none"}
+      testID={`onboarding-pane-${step}`}
+      {...(Platform.OS === "web" ? ({ dataSet: { phase, step: String(step) } } as object) : null)}
+      style={[StyleSheet.absoluteFill, { zIndex: live ? 1 : 2 }, style]}
+    >
       {children}
     </Animated.View>
   );
@@ -1210,7 +1235,8 @@ export function OnboardingFlow() {
   const keyboard = useKeyboardHeight();
   const completeOnboarding = usePrefs((state) => state.completeOnboarding);
   const [step, setStep] = useState<OnboardingStep>(initial);
-  const [prev, setPrev] = useState<OnboardingStep | null>(null);
+  const [from, setFrom] = useState<OnboardingStep | null>(null);
+  const [panes, setPanes] = useState<Pane[]>([{ id: 0, step: initial, direction: 1, intro: initial === 1, enter: false }]);
   const [name, setName] = useState(savedName);
   const [nameChosen, setNameChosen] = useState(savedName.trim().length > 0);
   const [plan, setPlan] = useState<0 | 1>(0);
@@ -1220,7 +1246,6 @@ export function OnboardingFlow() {
   const intro = useRef(initial === 1);
   const celebrated = useRef<OnboardingStep | null>(null);
   const arrivedAt = useRef(Date.now());
-  const scrollRef = useRef<ScrollView>(null);
   const fresco = useSharedValue(initial === 1 ? 1 : 0);
   const reduced = useReducedMotion();
   const playIntro = initial === 1 && !still && !reduced;
@@ -1264,14 +1289,20 @@ export function OnboardingFlow() {
       finish(choice);
       return;
     }
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
     const steps = activeOnboardingSteps();
     direction.current = steps.indexOf(next) >= steps.indexOf(step) ? 1 : -1;
     if (step === 1) intro.current = false;
-    generation.current += 1;
-    setPrev(step);
+    const id = ++generation.current;
+    setFrom(step);
+    setPanes((list) => {
+      const current = list[list.length - 1];
+      const nextPane: Pane = { id, step: next, direction: direction.current, intro: false, enter: true };
+      return current ? [current, nextPane] : [nextPane];
+    });
     setStep(next);
   };
+
+  const dropPane = (id: number) => setPanes((list) => (list.length < 2 ? list : list.filter((pane) => pane.id !== id)));
 
   const goRef = useRef(go);
   goRef.current = go;
@@ -1304,13 +1335,13 @@ export function OnboardingFlow() {
     go(nextStep(7), "");
   };
 
-  const bodyFor = (which: OnboardingStep, settled: boolean) =>
-    which === 1 && !settled && intro.current ? (
+  const bodyFor = (pane: Pane) =>
+    pane.step === 1 && pane.intro ? (
       <Opening intro still={still} onSkip={onSkip} />
     ) : (
       stepBody(
-        which,
-        settled || still,
+        pane.step,
+        still,
         name,
         setName,
         plan,
@@ -1322,52 +1353,8 @@ export function OnboardingFlow() {
       )
     );
 
-  const column = (which: OnboardingStep, settled: boolean, from: OnboardingStep | null) => {
-    const pinned = pinnedContinue(which);
-    const centered = which >= 5 && which <= 10;
-    return (
-      <View style={{ flex: 1 }}>
-        {which === 1 ? null : (
-          <StepChrome
-            step={which}
-            from={from}
-            appear={!settled && from === 1}
-            onBack={() => {
-              const previous = prevStep(which);
-              if (previous) go(previous);
-            }}
-            onSkip={onSkip}
-          />
-        )}
-        <ScrollView
-          ref={settled ? undefined : scrollRef}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            flexGrow: 1,
-            paddingHorizontal: which === 1 ? 0 : 24,
-            paddingTop: which === 1 ? 8 : 18,
-            paddingBottom: pinned ? 8 : Math.max(insets.bottom, 16),
-          }}
-        >
-          <Enter token={`${which}-${settled ? "out" : "in"}`} direction={direction.current} play={!settled && !still} center={centered}>
-            {bodyFor(which, settled || which !== step)}
-          </Enter>
-          {which === 6 || pinned ? null : (
-            <View style={{ gap: 8, marginTop: 16 }}>
-              <PrimaryButton label={which === 7 ? "Begin" : "Continue"} onPress={onContinue} />
-              {which === 5 ? <TextButton label="Skip for now" onPress={onContinue} /> : null}
-              {which === 7 ? <TextButton label="Continue without a name" onPress={onWithoutName} /> : null}
-            </View>
-          )}
-        </ScrollView>
-        {pinned ? (
-          <Animated.View style={[{ paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 16) }, !settled && which === 1 ? footStyle : null]}>
-            <PrimaryButton label={which === 7 ? "Begin" : "Continue"} onPress={onContinue} />
-          </Animated.View>
-        ) : null}
-      </View>
-    );
-  };
+  const insetPad = Math.max(insets.bottom, 16);
+  const liveId = panes[panes.length - 1]?.id;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper, alignItems: "center" }}>
@@ -1377,12 +1364,76 @@ export function OnboardingFlow() {
           {night ? <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(20,14,10,0.58)" }]} /> : null}
         </Animated.View>
         <View style={{ flex: 1, paddingTop: Math.max(insets.top, 12), paddingBottom: keyboard }}>
-          {prev != null ? (
-            <Leave direction={direction.current} generation={generation.current} onDone={(gen) => { if (gen === generation.current) setPrev(null); }}>
-              {column(prev, true, null)}
-            </Leave>
-          ) : null}
-          {column(step, false, prev)}
+          <View style={{ flex: 1 }}>
+            {panes.map((pane) => {
+              const live = pane.id === liveId;
+              const pinned = pinnedContinue(pane.step);
+              const centered = pane.step >= 5 && pane.step <= 10;
+              return (
+                <StepPane
+                  key={pane.id}
+                  id={pane.id}
+                  step={pane.step}
+                  live={live}
+                  enter={pane.enter}
+                  direction={live ? pane.direction : direction.current}
+                  still={still}
+                  onDone={dropPane}
+                >
+                  <ScrollView
+                    testID="onboarding-scroll"
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={{
+                      flexGrow: 1,
+                      paddingHorizontal: pane.step === 1 ? 0 : 24,
+                      paddingTop: pane.step === 1 ? 8 : CHROME_BLOCK + 18,
+                      paddingBottom: pinned ? 8 + CONTINUE_BLOCK + insetPad : insetPad,
+                    }}
+                  >
+                    <View style={{ flexGrow: 1, alignSelf: "stretch", justifyContent: centered ? "center" : "flex-start" }}>
+                      <View
+                        testID="onboarding-mark"
+                        collapsable={false}
+                        {...(Platform.OS === "web" ? ({ dataSet: { mark: String(pane.step), phase: live ? "live" : "leave" } } as object) : null)}
+                      >
+                        {bodyFor(pane)}
+                      </View>
+                    </View>
+                    {pane.step === 6 || pinned ? null : (
+                      <View style={{ gap: 8, marginTop: 16, opacity: live ? 1 : 0 }} pointerEvents={live ? "auto" : "none"}>
+                        <PrimaryButton label={pane.step === 7 ? "Begin" : "Continue"} onPress={onContinue} />
+                        {pane.step === 5 ? <TextButton label="Skip for now" onPress={onContinue} /> : null}
+                        {pane.step === 7 ? <TextButton label="Continue without a name" onPress={onWithoutName} /> : null}
+                      </View>
+                    )}
+                  </ScrollView>
+                </StepPane>
+              );
+            })}
+            {step === 1 ? null : (
+              <View style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 3 }} pointerEvents="box-none" testID="onboarding-chrome">
+                <StepChrome
+                  step={step}
+                  from={from}
+                  appear={from === 1}
+                  onBack={() => {
+                    const previous = prevStep(step);
+                    if (previous) go(previous);
+                  }}
+                  onSkip={onSkip}
+                />
+              </View>
+            )}
+            {pinnedContinue(step) ? (
+              <Animated.View
+                testID="onboarding-continue"
+                pointerEvents="box-none"
+                style={[{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 3, paddingHorizontal: 24, paddingBottom: insetPad }, step === 1 && playIntro ? footStyle : null]}
+              >
+                <PrimaryButton label="Continue" onPress={onContinue} />
+              </Animated.View>
+            ) : null}
+          </View>
         </View>
         <AccountSheet
           open={sheet}

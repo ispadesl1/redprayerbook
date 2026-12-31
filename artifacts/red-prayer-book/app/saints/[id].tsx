@@ -7,7 +7,7 @@ import { commemorationLabel, lifeForName, saintOfTheDay, CALENDAR_CREDIT, MONTHS
 import { usePrefs } from "@/lib/prefs";
 import { fonts, headline } from "@/theme/typography";
 import { SaintMark } from "@/components/saints/SaintMark";
-import { feastFrameFor } from "@/lib/saint-icons";
+import { feastFrameFor, portraitName } from "@/lib/saint-icons";
 
 function dateFromId(id: string | undefined): Date {
   if (id && /^\d{4}-\d{2}-\d{2}$/.test(id)) {
@@ -29,12 +29,15 @@ export default function SaintDetail() {
   const loading = dayQuery.isLoading && !day;
   const failed = dayQuery.isError && !day;
   const heading = life?.title || requested || "This commemoration";
+  const saint = day ? saintOfTheDay(day) : "";
+  const ownLife = day && saint ? lifeForName(day.stories, saint) : null;
+  const framed = feastFrameFor(saint, day) && (requested === saint || (!!life && life === ownLife));
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
       <StackBar title="Lives of the Saints" onBack={() => router.back()} />
       <ManuscriptScroll>
-        <SaintMark name={heading} size={112} greatFeast={feastFrameFor(heading, day) || feastFrameFor(requested, day)} />
+        <SaintMark name={portraitName(heading, day)} size={112} greatFeast={framed} />
         <SmallCaps>{requested ? commemorationLabel(requested) : "Saint of the day"}</SmallCaps>
         <SmallCaps>
           {date.getDate()} {MONTHS[date.getMonth()]} {date.getFullYear()}
