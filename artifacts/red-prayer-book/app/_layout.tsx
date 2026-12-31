@@ -43,7 +43,7 @@ function RootLayoutNav() {
   const pathname = usePathname();
   useEffect(() => {
     if (!onboardingDone && !pathname.startsWith("/onboarding")) {
-      router.replace("/onboarding/0");
+      router.replace("/onboarding/1");
     }
   }, [onboardingDone, pathname]);
   if (!onboardingDone && !pathname.startsWith("/onboarding")) {
@@ -52,7 +52,7 @@ function RootLayoutNav() {
   return (
     <Stack screenOptions={stackOptions}>
       <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="onboarding/[step]" options={{ presentation: "modal", headerShown: false }} />
+      <Stack.Screen name="onboarding/[step]" options={{ presentation: "modal", headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="prayers/[slug]" options={{ presentation: "modal", headerShown: false }} />
       <Stack.Screen name="saints/[id]" options={{ presentation: "modal", headerShown: false }} />
       <Stack.Screen name="bookmarks" options={{ presentation: "modal", headerShown: false }} />
@@ -99,6 +99,7 @@ export default function RootLayout() {
     EBGaramond_700Bold_Italic,
     Ponomar_400Regular,
     EBGaramondCivil_400Regular: require("@/assets/fonts/EBGaramondCivil_400Regular.ttf"),
+    Allo_600SemiBold: require("@/assets/fonts/Allo-SemiBold-Sharp.ttf"),
   });
 
   const fontsSettled = fontsLoaded || fontError !== null;

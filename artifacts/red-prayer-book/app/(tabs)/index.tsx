@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Image, Pressable, Share, Text, View } from "react-native";
+import { Pressable, Share, Text, View } from "react-native";
 import { router } from "expo-router";
 import { VerseQuote } from "@/components/bible/VerseQuote";
 import { BadgeItem } from "@/components/ui/BadgeItem";
@@ -26,7 +26,9 @@ import { getPrayerBySlug } from "@/lib/prayers";
 import { isHourKept, localYmd, usePrefs } from "@/lib/prefs";
 import { CALENDAR_NAMES } from "@/lib/readings";
 import { prayedLine } from "@/lib/rules";
-import { fonts, type } from "@/theme/typography";
+import { fonts, headline, type } from "@/theme/typography";
+import { SaintMark } from "@/components/saints/SaintMark";
+import { feastFrameFor } from "@/lib/saint-icons";
 
 const TODAYS_PRAYER =
   "Lord, teach me to pray with my whole heart, and in Your will, not mine, be done.";
@@ -48,10 +50,6 @@ const NEEDS: { title: string; slug: string }[] = [
   { title: "Before Commencing Any Task", slug: "before-work" },
   { title: "A Prayer in Time of Trouble", slug: "in-time-of-trouble" },
 ];
-
-function isWonderworker(name: string): boolean {
-  return /Nicholas.*(Myra|Wonderworker)|Wonderworker.*Nicholas/i.test(name);
-}
 
 function HourAndFast({
   hourId,
@@ -159,52 +157,37 @@ function HourAndFast({
 function SaintPlate({
   name,
   season,
+  greatFeast,
   loading,
   failed,
   onRetry,
 }: {
   name: string;
   season?: string;
+  greatFeast: boolean;
   loading: boolean;
   failed: boolean;
   onRetry: () => void;
 }) {
   const C = usePalette();
-  const showIcon = isWonderworker(name);
+  const shown = name || (failed ? "Commemorations unavailable" : "");
   return (
     <View style={{ width: 156, minHeight: 140 }}>
       <SmallCaps size={14}>{name ? commemorationLabel(name) : "Saint of the day"}</SmallCaps>
-      {showIcon ? (
-        <View style={{ marginTop: 8 }}>
-          <Image
-            source={require("@/assets/images/saint-nicholas.png")}
-            style={{ width: 96, height: 112, borderWidth: 1, borderColor: C.rule2 }}
-            resizeMode="cover"
-            accessibilityLabel="Icon of St Nicholas the Wonderworker"
-          />
-          <Text style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 21, color: C.ink, marginTop: 6 }}>
-            {name}
-          </Text>
-          {season ? (
-            <Text style={{ fontFamily: fonts.italic, fontSize: 15, lineHeight: 20, color: C.ink2, marginTop: 6 }}>{season}</Text>
-          ) : null}
-        </View>
-      ) : (
-        <View style={{ marginTop: 8, minHeight: 96 }}>
-          <Text style={{ fontFamily: fonts.regular, fontSize: 18, lineHeight: 22, color: C.rubric }}>✠</Text>
-          <Text style={[type.display20, { color: C.ink, marginTop: 4 }]}>
-            {name || (failed ? "Commemorations unavailable" : " ")}
-          </Text>
-          {season ? (
-            <Text style={{ fontFamily: fonts.italic, fontSize: 15, lineHeight: 20, color: C.ink2, marginTop: 6 }}>{season}</Text>
-          ) : null}
-          {failed && !name ? (
-            <Pressable onPress={onRetry} style={{ minHeight: 44, justifyContent: "center" }}>
-              <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 16 }}>Try again</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      )}
+      <View style={{ marginTop: 8, minHeight: 96 }}>
+        <SaintMark name={name} size={72} greatFeast={greatFeast} />
+        <Text style={[headline("display20", shown || "Saint"), { color: C.ink, marginTop: 4 }]}>
+          {shown || (loading ? " " : " ")}
+        </Text>
+        {season ? (
+          <Text style={{ fontFamily: fonts.italic, fontSize: 15, lineHeight: 20, color: C.ink2, marginTop: 6 }}>{season}</Text>
+        ) : null}
+        {failed && !name ? (
+          <Pressable onPress={onRetry} style={{ minHeight: 44, justifyContent: "center" }}>
+            <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 16 }}>Try again</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -263,6 +246,7 @@ export default function Home() {
         <SaintPlate
           name={saintName}
           season={seasonName}
+          greatFeast={feastFrameFor(saintName, dayQuery.data)}
           loading={dayQuery.isLoading && !dayQuery.data}
           failed={dayQuery.isError && !dayQuery.data}
           onRetry={() => dayQuery.refetch()}

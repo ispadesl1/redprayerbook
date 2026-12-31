@@ -11,7 +11,7 @@ import { usePresence } from "@/hooks/usePresence";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { EASE_OUT, motion } from "@/theme/motion";
 import { hitTarget, rounded } from "@/theme/spacing";
-import { face, type } from "@/theme/typography";
+import { face, headlineRuns } from "@/theme/typography";
 
 const SHEET_MAX_WIDTH = 480;
 const SHEET_SIDE = 15;
@@ -136,8 +136,12 @@ function SheetPanel({ open, onClose, title, children, footer, scrollRef, setMoun
         >
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
             <View style={{ flex: 1, minHeight: hitTarget, justifyContent: "center" }}>
-              <Text accessibilityRole="header" style={[type.display24, { color: C.ink }]}>
-                {title}
+              <Text accessibilityRole="header" style={{ color: C.ink }}>
+                {headlineRuns("display24", title).map((run, index) => (
+                  <Text key={index} style={[run.style, { color: C.ink }]}>
+                    {run.text}
+                  </Text>
+                ))}
               </Text>
             </View>
             <CircleButton icon="close" label={`Close ${title}`} onPress={onClose} fill={C.paper} />
@@ -240,8 +244,12 @@ export function Dialog({
               <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" }}>
                 <Icon name={icon} size={22} color={C.rubric} />
               </View>
-              <Text accessibilityRole="header" style={[type.display24, { color: C.ink, textAlign: "center" }]}>
-                {title}
+              <Text accessibilityRole="header" style={{ color: C.ink, textAlign: "center" }}>
+                {headlineRuns("display24", title).map((run, index) => (
+                  <Text key={index} style={[run.style, { color: C.ink }]}>
+                    {run.text}
+                  </Text>
+                ))}
               </Text>
               <Text style={[face("regular", 16, C.ink, 1.35), { textAlign: "center" }]}>{body}</Text>
               {note ? <Text style={[face("italic", 14, C.ink2), { textAlign: "center" }]}>{note}</Text> : null}

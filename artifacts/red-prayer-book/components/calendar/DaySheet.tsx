@@ -10,7 +10,9 @@ import { dayNotes, dayTitle, fastLines, MONTHS, WEEKDAYS, type LiturgicalDay, ty
 import { namesVerses } from "@/lib/passages";
 import { localYmd, type CalendarStyle } from "@/lib/prefs";
 import { readingIn } from "@/lib/readings";
-import { fonts, type } from "@/theme/typography";
+import { fonts, headline } from "@/theme/typography";
+import { SaintMark } from "@/components/saints/SaintMark";
+import { feastFrameFor, portraitName } from "@/lib/saint-icons";
 
 type Props = {
   date: Date;
@@ -27,6 +29,7 @@ export function DayEntry({ date, style, day, loading, failed, textFailed, onRetr
   const chosen = useBibleVersion();
   const kept = isKept(chosen);
   const heading = day ? dayTitle(day) : "";
+  const iconName = day ? portraitName(heading, day) : "";
   const notes = day ? dayNotes(day) : "";
   const fast = day ? fastLines(day) : null;
   const ymd = localYmd(date);
@@ -39,18 +42,21 @@ export function DayEntry({ date, style, day, loading, failed, textFailed, onRetr
     <FadeInBlock token={`${date.toDateString()}-${style}`}>
       <View style={{ marginTop: 26, borderTopWidth: 1, borderTopColor: C.rule2, paddingTop: 18 }}>
         <SmallCaps size={15}>{church}</SmallCaps>
-        <View style={{ minHeight: 64, marginTop: 6 }}>
+        <View style={{ minHeight: 64, marginTop: 6, flexDirection: "row", alignItems: "center", gap: 12 }}>
+          {day ? <SaintMark name={iconName} size={56} greatFeast={feastFrameFor(iconName, day)} /> : null}
+          <View style={{ flex: 1 }}>
           {heading ? (
-            <Text style={[type.display22, { color: C.ink }]} numberOfLines={2}>
+            <Text style={[headline("display22", heading), { color: C.ink }]} numberOfLines={3}>
               {heading}
             </Text>
           ) : failed ? (
-            <Text style={[type.display22, { color: C.ink }]}>Commemorations unavailable</Text>
+            <Text style={[headline("display22", "Commemorations unavailable"), { color: C.ink }]}>Commemorations unavailable</Text>
           ) : (
             <Text style={{ fontFamily: fonts.italic, fontSize: 18, lineHeight: 28, color: C.ink2 }}>
               {loading ? "Loading the commemorations…" : "No commemoration was listed for this day."}
             </Text>
           )}
+          </View>
         </View>
         {failed && !day ? (
           <Pressable onPress={onRetry} style={{ minHeight: 44, justifyContent: "center" }}>
