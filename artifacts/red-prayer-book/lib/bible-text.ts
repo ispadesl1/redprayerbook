@@ -3,7 +3,6 @@ import { searchFetched, type SearchResult } from "@/lib/bible-fetch";
 import { CHAPTER_END, chapterOf, numbersOf, textOf, unpackBook, versesOf, type BibleVerse, type PackedBible } from "@/lib/bible-pack";
 import { BIBLE_SECTIONS, getBookById, type BibleBook, type BibleSection, type Testament } from "@/lib/bible-structure";
 import { getBibleVersion, type BibleVersion } from "@/lib/bible-versions";
-import { headlineScript } from "@/theme/typography";
 
 /** The books of each Bible kept in the app, by version and USFM code. */
 const CONTENTS: Record<string, Record<string, { chapters: number; empty?: number[]; name?: string } | undefined> | undefined> = contents;
@@ -21,16 +20,6 @@ const TEXTS: Record<string, () => PackedBible> = {
 /** Whether the text is in the app. The King James Version comes from the internet the first time. */
 export function isKept(version: BibleVersion): boolean {
   return version.id in TEXTS;
-}
-
-/**
- * The name in a Bible’s own header. Greek, Church Slavonic, and civil Cyrillic use that Bible’s
- * name for the whole title. English headers keep the name the reader already knows, including “Psalm”.
- */
-export function readerHeading(book: Pick<BibleBook, "id" | "name" | "ownName">, chapter?: number): string {
-  const native = book.ownName && headlineScript(book.ownName) !== "latin" ? book.ownName : null;
-  const name = native ?? (book.id === "psalms" ? "Psalm" : book.name);
-  return chapter == null ? name : `${name} ${chapter}`;
 }
 
 /** The book as this Bible has it, or null when it has no such book. */

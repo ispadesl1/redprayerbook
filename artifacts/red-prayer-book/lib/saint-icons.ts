@@ -42,17 +42,27 @@ export const SAINT_ICONS: readonly SaintIcon[] = [
     matches: (name) =>
       /\bnativity\b/i.test(name) &&
       /\b(christ|jesus|our lord|the lord)\b/i.test(name) &&
-      !/\b(theotokos|forerunner|baptist)\b/i.test(name),
+      !/\b(theotokos|forerunner|baptist|eve|forefeast|afterfeast|leavetaking|leave-taking)\b/i.test(name),
+  },
+  {
+    id: "nicholas",
+    label: "Icon of St Nicholas the Wonderworker",
+    source: require("@/assets/images/saint-nicholas.png"),
+    scale: 1.12,
+    origin: "50% 22%",
+    matches: (name) => /Nicholas.*(Myra|Wonderworker)|Wonderworker.*Nicholas/i.test(name),
   },
 ];
 
+/** A portrait for this one name, or null. Secondary names are never consulted. */
 export function saintIconFor(name: string): SaintIcon | null {
   const text = name.trim();
   if (!text) return null;
   return SAINT_ICONS.find((icon) => icon.matches(text)) ?? null;
 }
 
-/** The day’s own title wins. A portrait is used for a second name only when the title has none of its own. */
-export function saintIconForDay(title: string, extra = ""): SaintIcon | null {
-  return saintIconFor(title) ?? saintIconFor(extra);
+/** The gold frame belongs to the feast named beside the icon, not to every saint that day. */
+export function feastFrameFor(displayed: string, day: { greatFeast: boolean; feasts: string[] } | undefined): boolean {
+  const name = displayed.trim();
+  return !!day?.greatFeast && !!name && day.feasts.includes(name);
 }

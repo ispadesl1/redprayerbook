@@ -14,7 +14,7 @@ import { usePalette } from "@/hooks/usePalette";
 import { announce } from "@/lib/announce";
 import { isChapterMissing } from "@/lib/bible-fetch";
 import { formatReference, getBookById, type BibleBook } from "@/lib/bible-structure";
-import { bookIn, countVerses, elsewhereIn, readerHeading } from "@/lib/bible-text";
+import { bookIn, countVerses, elsewhereIn } from "@/lib/bible-text";
 import { BIBLE_VERSIONS } from "@/lib/bible-versions";
 import { hitTarget } from "@/theme/spacing";
 import { face } from "@/theme/typography";
@@ -56,7 +56,7 @@ function Reader({ asked, chapter, verse }: { asked: Pick<BibleBook, "id" | "name
   const elsewhere = listed ? null : elsewhereIn(version, asked.id, chapter);
   const query = useBibleChapter(version, asked.id, chapter);
   const verses = listed && query.data?.length ? query.data : null;
-  const reference = readerHeading(book ?? { ...asked, ownName: undefined }, chapter);
+  const reference = formatReference(book ?? asked, chapter);
   const count = verses ? countVerses(verses) : 0;
   const after = book?.chapters.find((item) => item > chapter);
   const length = (

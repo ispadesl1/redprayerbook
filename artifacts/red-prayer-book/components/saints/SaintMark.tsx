@@ -1,7 +1,7 @@
 import { Image, View } from "react-native";
 import { Icon } from "@/components/ui/Icon";
 import { usePalette } from "@/hooks/usePalette";
-import { saintIconForDay } from "@/lib/saint-icons";
+import { saintIconFor } from "@/lib/saint-icons";
 import { usePrefs } from "@/lib/prefs";
 
 /**
@@ -9,10 +9,10 @@ import { usePrefs } from "@/lib/prefs";
  * Great feasts add the gold frame: a wider oxblood band, a gold edge at night, and a small diamond.
  * A commemoration without its own portrait gets the same ring and a cross.
  */
-export function SaintMark({ name, also = "", size, greatFeast = false }: { name: string; also?: string; size: number; greatFeast?: boolean }) {
+export function SaintMark({ name, size, greatFeast = false }: { name: string; size: number; greatFeast?: boolean }) {
   const C = usePalette();
   const night = usePrefs((state) => state.appearance) === "night";
-  const icon = saintIconForDay(name, also);
+  const icon = saintIconFor(name);
   const gap = greatFeast ? 6 : size > 100 ? 5 : 3;
   const band = greatFeast ? 3 : 1;
   return (

@@ -80,17 +80,57 @@ function fallbackFace(script: Exclude<HeadlineScript, "latin">): string {
   return fonts.medium;
 }
 
-/**
- * An English headline in Allo, at the smaller size. A headline in Greek, Church Slavonic, or civil
- * Cyrillic is set wholly in that script’s existing face, at the size Allo was scaled down from.
- */
-export function headline(token: HeadlineToken, text: string): TextStyle {
-  const spec = HEADLINES[token] as HeadlineSpec;
-  const script = headlineScript(text);
-  if (script === "latin") return allo(spec);
-  const style: TextStyle = { fontFamily: fallbackFace(script), fontSize: spec.size };
+/** The face a Bible version already uses for its letters. */
+export type KnownFace = "regular" | "slavonic" | "civil";
+
+function scriptOfChar(char: string): "latin" | "greek" | "cyrillic" {
+  if (GREEK_LETTERS.test(char)) return "greek";
+  if (CYRILLIC_LETTERS.test(char) || SLAVONIC_LETTERS.test(char)) return "cyrillic";
+  return "latin";
+}
+
+function faceForRun(script: "latin" | "greek" | "cyrillic", sample: string, known?: KnownFace): { family: string; original: boolean } {
+  if (script === "latin") return { family: fonts.display, original: false };
+  if (script === "greek") return { family: fonts.medium, original: true };
+  if (known === "slavonic" || (known !== "civil" && SLAVONIC_LETTERS.test(sample))) return { family: fonts.slavonic, original: true };
+  if (known === "civil" || script === "cyrillic") return { family: fonts.civil, original: true };
+  return { family: fallbackFace("greek"), original: true };
+}
+
+function styleFor(spec: HeadlineSpec, family: string, original: boolean): TextStyle {
+  if (!original) return allo(spec);
+  const style: TextStyle = { fontFamily: family, fontSize: spec.size };
   if (spec.line != null) style.lineHeight = spec.line;
   return style;
+}
+
+/**
+ * One style when the headline is a single script. English stays Allo. A known Bible face wins over
+ * guessing for Cyrillic, so traditional Slavonic is not drawn with the civil face.
+ */
+export function headline(token: HeadlineToken, text: string, known?: KnownFace): TextStyle {
+  const [first] = headlineRuns(token, text, known);
+  return first?.style ?? allo(HEADLINES[token] as HeadlineSpec);
+}
+
+/**
+ * Latin, Greek, and Cyrillic each keep a face that contains them, so a mixed headline does not
+ * drop letters to a system font. A known Bible face chooses the Cyrillic cut.
+ */
+export function headlineRuns(token: HeadlineToken, text: string, known?: KnownFace): { text: string; style: TextStyle }[] {
+  const spec = HEADLINES[token] as HeadlineSpec;
+  const parts: { text: string; script: "latin" | "greek" | "cyrillic" }[] = [];
+  for (const char of text) {
+    const script = /\p{M}/u.test(char) ? (parts.at(-1)?.script ?? "latin") : scriptOfChar(char);
+    const last = parts.at(-1);
+    if (last && last.script === script) last.text += char;
+    else parts.push({ text: char, script });
+  }
+  if (parts.length === 0) return [{ text: "", style: allo(spec) }];
+  return parts.map((part) => {
+    const face = faceForRun(part.script, part.text, known);
+    return { text: part.text, style: styleFor(spec, face.family, face.original) };
+  });
 }
 
 export const type = {

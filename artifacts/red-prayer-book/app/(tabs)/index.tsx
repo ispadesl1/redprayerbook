@@ -28,6 +28,7 @@ import { CALENDAR_NAMES } from "@/lib/readings";
 import { prayedLine } from "@/lib/rules";
 import { fonts, headline, type } from "@/theme/typography";
 import { SaintMark } from "@/components/saints/SaintMark";
+import { feastFrameFor } from "@/lib/saint-icons";
 
 const TODAYS_PRAYER =
   "Lord, teach me to pray with my whole heart, and in Your will, not mine, be done.";
@@ -245,7 +246,7 @@ export default function Home() {
         <SaintPlate
           name={saintName}
           season={seasonName}
-          greatFeast={dayQuery.data?.greatFeast ?? false}
+          greatFeast={feastFrameFor(saintName, dayQuery.data)}
           loading={dayQuery.isLoading && !dayQuery.data}
           failed={dayQuery.isError && !dayQuery.data}
           onRetry={() => dayQuery.refetch()}

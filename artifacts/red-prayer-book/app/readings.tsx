@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Text, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useBibleVersion } from "@/components/bible/VersionSheet";
 import { DayReadings } from "@/components/readings/DayReadings";
@@ -18,6 +18,7 @@ import { CALENDAR_NAMES, churchDate, dateFromYmd, dayNames, firstReading, number
 import { rounded } from "@/theme/spacing";
 import { face, headline, type } from "@/theme/typography";
 import { SaintMark } from "@/components/saints/SaintMark";
+import { feastFrameFor } from "@/lib/saint-icons";
 
 const CALENDARS = (["new", "old"] as const).map((value) => ({ value, label: CALENDAR_NAMES[value] }));
 
@@ -128,6 +129,7 @@ export default function ReadingsScreen() {
 function DayOfTheChurch({ day, other, style }: { day: LiturgicalDay; other: LiturgicalDay | undefined; style: CalendarStyle }) {
   const C = usePalette();
   const night = usePrefs((state) => state.appearance) === "night";
+  const { width } = useWindowDimensions();
   const { heading, also } = dayNames(day);
   const dateColor = day.greatFeast ? (night ? C.ornamentGold : C.oxblood) : C.rubric;
   return (
@@ -138,11 +140,11 @@ function DayOfTheChurch({ day, other, style }: { day: LiturgicalDay; other: Litu
           paddingVertical: 8,
           paddingHorizontal: 13,
           marginTop: day.greatFeast ? 12 : 0,
-          borderColor: day.greatFeast ? C.ornamentGold : undefined,
+          borderColor: day.greatFeast ? C.ornamentGold : C.rule,
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <SaintMark name={heading} also={also ?? ""} size={72} greatFeast={day.greatFeast} />
+          <SaintMark name={heading} size={width < 360 ? 56 : 72} greatFeast={feastFrameFor(heading, day)} />
           <View style={{ flex: 1, gap: 3 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <Text style={[face("semibold", 14, dateColor), { flexShrink: 1 }]}>

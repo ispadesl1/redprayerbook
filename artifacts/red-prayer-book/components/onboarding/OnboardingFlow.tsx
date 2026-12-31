@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { BackHandler, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import Animated, {
   Easing,
+  ReduceMotion,
   runOnJS,
   useAnimatedStyle,
   useFrameCallback,
@@ -36,6 +37,8 @@ import { EASE_OUT } from "@/theme/motion";
 import { DISPLAY_SCALE, fonts, headlineScript } from "@/theme/typography";
 
 const SHEET_EASE = Easing.bezier(0.32, 0.72, 0, 1);
+/** Opacity fades still run when the system asks for less motion. Movement does not use this. */
+const FADE = { easing: EASE_OUT, reduceMotion: ReduceMotion.Never };
 const GOLD = "#C9A45C";
 const STAR =
   "M12 0c.9 6.6 3.4 10.6 12 12-8.6 1.4-11.1 5.4-12 12-.9-6.6-3.4-10.6-12-12C8.6 10.6 11.1 6.6 12 0z";
@@ -117,7 +120,7 @@ function Title({ text, size }: { text: string; size: number }) {
     >
       {parts.map((part, index) =>
         part === "hours of prayer" || part === "Generosity" ? (
-          <Text key={index} style={{ fontFamily: fonts.mediumItalic, fontStyle: "italic", color: C.rubric, fontSize: Math.round(fontSize * 1.14) }}>
+          <Text key={index} style={{ fontFamily: fonts.mediumItalic, color: C.rubric, fontSize: Math.round(fontSize * 1.14) }}>
             {part}
           </Text>
         ) : (
@@ -217,7 +220,7 @@ function Mascot({ pose, width, height, intro, cheer, still }: { pose: Pose; widt
   const oy = useSharedValue(intro && !quiet ? 20 : cheer && !quiet ? 24 : 0);
   const os = useSharedValue(intro && !quiet ? 0.9 : cheer && !quiet ? 0.9 : 1);
   const oo = useSharedValue(intro ? 0 : 1);
-  useFrameCallback((frame) => {
+  const idle = useFrameCallback((frame) => {
     const t = frame.timeSinceFirstFrame - 400;
     if (t < 0) return;
     if (pose === "rest") {
@@ -246,14 +249,22 @@ function Mascot({ pose, width, height, intro, cheer, still }: { pose: Pose; widt
     y.set(-12 * (k < 0.7 ? hop : 0));
     r.set(side * 6 * Math.sin(k * Math.PI * 2) * damp);
     s.set(1 + 0.03 * Math.sin(Math.PI * k));
-  }, !quiet);
+  }, false);
   useEffect(() => {
     if (quiet) {
-      oo.set(withTiming(1, { duration: intro ? 200 : 0 }));
+      idle.setActive(false);
       oy.set(0);
       os.set(1);
+      oo.set(withTiming(1, { duration: intro && !still ? 200 : 0, ...FADE }));
       return;
     }
+    idle.setActive(true);
+    if (pose === "rest") return;
+    const stop = setTimeout(() => idle.setActive(false), 5800);
+    return () => clearTimeout(stop);
+  }, [idle, intro, pose, quiet, still]);
+  useEffect(() => {
+    if (quiet) return;
     if (cheer) {
       oy.set(withSpring(0, { duration: 420, dampingRatio: 0.5 }));
       os.set(withSpring(1, { duration: 420, dampingRatio: 0.5 }));
@@ -289,12 +300,12 @@ function BurstStar({ x, y, size, index, still }: { x: number; y: number; size: n
   const oy = useSharedValue(quiet ? 0 : (-y / length) * 64);
   const scale = useSharedValue(quiet ? 1 : 0.9);
   const spin = useSharedValue(quiet ? 0 : (index % 2 ? 1 : -1) * 90);
-  const opacity = useSharedValue(quiet ? 1 : 0);
+  const opacity = useSharedValue(still ? 1 : 0);
   useEffect(() => {
     if (still) return;
     const delay = STAR_DELAY[(index * 3) % 10];
     if (reduced) {
-      opacity.set(withTiming(1, { duration: 150 }));
+      opacity.set(withTiming(1, { duration: 150, ...FADE }));
       return;
     }
     opacity.set(withDelay(delay, withTiming(1, { duration: 120, easing: EASE_OUT })));
@@ -328,22 +339,22 @@ function Stars({ still }: { still: boolean }) {
   );
 }
 
-function Segment({ on }: { on: boolean }) {
+function Segment({ on, wasOn }: { on: boolean; wasOn: boolean }) {
   const C = usePalette();
   const reduced = useReducedMotion();
-  const sx = useSharedValue(on ? 1 : 0);
+  const sx = useSharedValue(wasOn ? 1 : 0);
   const sy = useSharedValue(1);
-  const opacity = useSharedValue(on ? 1 : 0);
+  const opacity = useSharedValue(wasOn ? 1 : 0);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
       first.current = false;
-      return;
+      if (wasOn === on) return;
     }
     if (reduced) {
       sx.set(1);
       sy.set(1);
-      opacity.set(withTiming(on ? 1 : 0, { duration: 150 }));
+      opacity.set(withTiming(on ? 1 : 0, { duration: 150, ...FADE }));
       return;
     }
     if (on) {
@@ -367,18 +378,20 @@ function Segment({ on }: { on: boolean }) {
   );
 }
 
-function Progress({ step }: { step: OnboardingStep }) {
+function Progress({ step, from }: { step: OnboardingStep; from?: OnboardingStep | null }) {
   const steps = activeOnboardingSteps();
   const index = stepIndex(step);
+  const previous = from == null ? index : stepIndex(from);
   return (
     <View
       accessibilityRole="progressbar"
       accessibilityLabel="Welcome progress"
       accessibilityValue={{ min: 1, max: steps.length, now: index + 1 }}
+      {...(Platform.OS === "web" ? ({ "aria-valuemin": 1, "aria-valuemax": steps.length, "aria-valuenow": index + 1 } as object) : null)}
       style={{ flexDirection: "row", gap: 4, height: 3 }}
     >
       {steps.map((item, itemIndex) => (
-        <Segment key={item} on={itemIndex <= index} />
+        <Segment key={item} on={itemIndex <= index} wasOn={itemIndex <= previous} />
       ))}
     </View>
   );
@@ -442,7 +455,9 @@ function Opening({ intro, still, onSkip }: { intro: boolean; still: boolean; onS
       return;
     }
     if (reduced) {
-      opacity.set(withTiming(1, { duration: 200 }));
+      y.set(0);
+      scale.set(1);
+      opacity.set(withTiming(1, { duration: 200, ...FADE }));
       return;
     }
     opacity.set(withTiming(1, { duration: 140, easing: EASE_OUT }));
@@ -508,6 +523,7 @@ function Opening({ intro, still, onSkip }: { intro: boolean; still: boolean; onS
           borderColor: night ? C.ornamentGold : C.oxblood,
           alignItems: "center",
           justifyContent: "center",
+          elevation: 9,
         }}
       >
         <View style={{ position: "absolute", left: 20, right: 20, height: 1, backgroundColor: C.ornamentGold }} />
@@ -520,11 +536,13 @@ function Opening({ intro, still, onSkip }: { intro: boolean; still: boolean; onS
 function DevicePreview({ which }: { which: PreviewId }) {
   const night = usePrefs((state) => state.appearance) === "night";
   return (
-    <View style={{ flex: 1, minHeight: 180, alignItems: "center", justifyContent: "center", marginVertical: 8 }}>
+    <View style={{ flexGrow: 1, flexBasis: 320, minHeight: 320, maxHeight: 460, alignItems: "center", justifyContent: "center", marginVertical: 8 }}>
       <View
         style={{
           width: 220,
-          flex: 1,
+          flexGrow: 1,
+          flexBasis: 320,
+          minHeight: 320,
           maxHeight: 460,
           borderRadius: 28,
           overflow: "hidden",
@@ -551,7 +569,7 @@ function Reminders({ still }: { still: boolean }) {
     { id: "evening", title: "Evening prayers", line: (time) => `${time} · Opens your evening rule` },
   ];
   return (
-    <View style={{ alignSelf: "stretch", gap: 12 }}>
+    <View style={{ alignSelf: "stretch", alignItems: "center", gap: 12 }}>
       <Mascot pose="rest" width={108} height={109} still={still} />
       <Title text={"Gentle reminders\nfor the hours"} size={28} />
       <Italic size={15.5}>Optional. Each reminder opens your prayer rule. Permission is asked only if you turn one on.</Italic>
@@ -562,6 +580,7 @@ function Reminders({ still }: { still: boolean }) {
           <View
             key={row.id}
             style={{
+              alignSelf: "stretch",
               flexDirection: "row",
               alignItems: "center",
               gap: 12,
@@ -573,7 +592,7 @@ function Reminders({ still }: { still: boolean }) {
               borderColor: on ? C.rubric : C.rule,
             }}
           >
-            <View style={{ flex: 1, gap: 3 }}>
+            <View style={{ flex: 1, alignSelf: "stretch", gap: 3 }}>
               <Text maxFontSizeMultiplier={1.4} style={{ color: C.ink, fontFamily: fonts.medium, fontSize: 18 }}>
                 {row.title}
               </Text>
@@ -608,6 +627,7 @@ function ReminderSwitch({ label, value, disabled, onChange }: { label: string; v
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: value, disabled }}
+      {...(Platform.OS === "web" ? ({ "aria-checked": value } as object) : null)}
       disabled={disabled}
       onPress={() => onChange(!value)}
       hitSlop={8}
@@ -648,7 +668,7 @@ function Account({ onSheet, onGuest }: { onSheet: () => void; onGuest: () => voi
   );
 }
 
-function NameStep({ name, onChange, still }: { name: string; onChange: (value: string) => void; still: boolean }) {
+function NameStep({ name, onChange, onSubmit, still }: { name: string; onChange: (value: string) => void; onSubmit: () => void; still: boolean }) {
   const C = usePalette();
   const [focused, setFocused] = useState(false);
   return (
@@ -677,6 +697,8 @@ function NameStep({ name, onChange, still }: { name: string; onChange: (value: s
           onBlur={() => setFocused(false)}
           placeholder="Your name"
           placeholderTextColor={C.ink2}
+          returnKeyType="done"
+          onSubmitEditing={onSubmit}
           maxLength={60}
           autoCorrect={false}
           autoCapitalize="words"
@@ -759,7 +781,7 @@ function Benefit({ text }: { text: string }) {
 function Group({ title, lines }: { title: string; lines: string[] }) {
   const C = usePalette();
   return (
-    <View style={{ gap: 6, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 24, backgroundColor: C.paper2, borderWidth: 1, borderColor: C.rule }}>
+    <View style={{ alignSelf: "stretch", gap: 6, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 24, backgroundColor: C.paper2, borderWidth: 1, borderColor: C.rule }}>
       <Text style={{ color: C.rubric, fontFamily: fonts.semibold, fontSize: 10, letterSpacing: 1.2 }}>{title}</Text>
       {lines.map((line) => (
         <Benefit key={line} text={line} />
@@ -814,8 +836,8 @@ function PlanCard({
       return;
     }
     if (reduced) {
-      fill.set(withTiming(selected ? 1 : 0, { duration: 150 }));
-      check.set(withTiming(selected ? 1 : 0, { duration: 120 }));
+      fill.set(withTiming(selected ? 1 : 0, { duration: 150, ...FADE }));
+      check.set(withTiming(selected ? 1 : 0, { duration: 120, ...FADE }));
       checkScale.set(1);
       return;
     }
@@ -839,8 +861,9 @@ function PlanCard({
     <Animated.View style={card}>
       <Pressable
         accessibilityRole="radio"
-        accessibilityState={{ selected }}
-        accessibilityLabel={title}
+        accessibilityState={{ checked: selected, selected }}
+        {...(Platform.OS === "web" ? ({ "aria-checked": selected } as object) : null)}
+        accessibilityLabel={`${title}. ${detail}. ${price.replace("\n", " ")}`}
         onPress={onPress}
         style={{ borderRadius: 24, overflow: "hidden", backgroundColor: C.paper2, borderWidth: 1, borderColor: C.rule }}
       >
@@ -925,7 +948,7 @@ function AccountSheet({ open, onClose, onContinue }: { open: boolean; onClose: (
     y.set(reduced ? 0 : 780);
     scrim.set(0);
     if (reduced) {
-      scrim.set(withTiming(1, { duration: 200 }));
+      scrim.set(withTiming(1, { duration: 200, ...FADE }));
       return;
     }
     scrim.set(withTiming(1, { duration: 200, easing: EASE_OUT }));
@@ -936,7 +959,7 @@ function AccountSheet({ open, onClose, onContinue }: { open: boolean; onClose: (
   if (!open) return null;
   const dismiss = (then: () => void) => {
     if (reduced) {
-      scrim.set(withTiming(0, { duration: 200 }, (done) => done && runOnJS(then)()));
+      scrim.set(withTiming(0, { duration: 200, ...FADE }, (done) => done && runOnJS(then)()));
       return;
     }
     scrim.set(withTiming(0, { duration: 200, easing: EASE_OUT }));
@@ -1024,6 +1047,7 @@ function stepBody(
   onSheet: () => void,
   onGuest: () => void,
   onSkip: () => void,
+  onBegin: () => void,
 ): ReactNode {
   if (step === 1) return <Opening intro={false} still={still} onSkip={onSkip} />;
   if (step === 2)
@@ -1052,7 +1076,7 @@ function stepBody(
     );
   if (step === 5) return <Reminders still={still} />;
   if (step === 6) return <Account onSheet={onSheet} onGuest={onGuest} />;
-  if (step === 7) return <NameStep name={name} onChange={setName} still={still} />;
+  if (step === 7) return <NameStep name={name} onChange={setName} onSubmit={onBegin} still={still} />;
   if (step === 8) return <Success still={still} />;
   if (step === 9) return <Generosity still={still} />;
   if (step === 10) return <Social />;
@@ -1060,7 +1084,7 @@ function stepBody(
   return <Plans selected={plan} onSelect={setPlan} />;
 }
 
-function Enter({ token, direction, play, children }: { token: string; direction: 1 | -1; play: boolean; children: ReactNode }) {
+function Enter({ token, direction, play, center, children }: { token: string; direction: 1 | -1; play: boolean; center?: boolean; children: ReactNode }) {
   const reduced = useReducedMotion();
   const opacity = useSharedValue(play ? 0 : 1);
   const y = useSharedValue(0);
@@ -1084,7 +1108,7 @@ function Enter({ token, direction, play, children }: { token: string; direction:
       opacity.set(0);
       y.set(0);
       scale.set(1);
-      opacity.set(withTiming(1, { duration: 150 }));
+      opacity.set(withTiming(1, { duration: 150, ...FADE }));
       return;
     }
     opacity.set(0);
@@ -1098,7 +1122,7 @@ function Enter({ token, direction, play, children }: { token: string; direction:
     opacity: opacity.get(),
     transform: [{ translateY: y.get() }, { scale: scale.get() }],
   }));
-  return <Animated.View style={[{ flexGrow: 1, alignSelf: "stretch" }, style]}>{children}</Animated.View>;
+  return <Animated.View style={[{ flexGrow: 1, alignSelf: "stretch", justifyContent: center ? "center" : "flex-start" }, style]}>{children}</Animated.View>;
 }
 
 function Leave({ direction, generation, onDone, children }: { direction: 1 | -1; generation: number; onDone: (generation: number) => void; children: ReactNode }) {
@@ -1110,7 +1134,7 @@ function Leave({ direction, generation, onDone, children }: { direction: 1 | -1;
       if (finished) runOnJS(onDone)(generation);
     };
     if (reduced) {
-      opacity.set(withTiming(0, { duration: 150 }, finish));
+      opacity.set(withTiming(0, { duration: 150, ...FADE }, finish));
       return;
     }
     opacity.set(withTiming(0, { duration: 180, easing: EASE_OUT }, finish));
@@ -1118,52 +1142,105 @@ function Leave({ direction, generation, onDone, children }: { direction: 1 | -1;
   }, [direction, generation, opacity, reduced, scale]);
   const style = useAnimatedStyle(() => ({ opacity: opacity.get(), transform: [{ scale: scale.get() }] }));
   return (
-    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: 0 }, style]}>
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }, style]}>
       {children}
+    </Animated.View>
+  );
+}
+
+function headerLabel(step: OnboardingStep): string {
+  if (step === 7 || step === 8) return `STEP ${stepIndex(step) + 1} OF ${activeOnboardingSteps().length}`;
+  if (step >= 11) return "Not now";
+  return "Skip";
+}
+
+/** Continue sits in its own row on these steps, so it can stay put while the copy moves. */
+function pinnedContinue(step: OnboardingStep): boolean {
+  return step <= 4 || step >= 8;
+}
+
+function StepChrome({
+  step,
+  from,
+  appear,
+  onBack,
+  onSkip,
+}: {
+  step: OnboardingStep;
+  from: OnboardingStep | null;
+  appear: boolean;
+  onBack: () => void;
+  onSkip: () => void;
+}) {
+  const C = usePalette();
+  const opacity = useSharedValue(appear ? 0 : 1);
+  useEffect(() => {
+    if (appear) opacity.set(withTiming(1, { duration: 200, ...FADE }));
+  }, [appear, opacity]);
+  const style = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  const right = headerLabel(step);
+  return (
+    <Animated.View style={[{ paddingHorizontal: 24, gap: 8 }, style]}>
+      <View style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={{ minHeight: 44, justifyContent: "center", paddingRight: 12 }}>
+          <StillText text="‹ Back" color={C.rubric} size={15} />
+        </Pressable>
+        {step === 7 || step === 8 ? (
+          <StillText text={right} color={C.ink2} size={11} weight="semibold" />
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel={right} onPress={onSkip} hitSlop={8} style={{ minHeight: 44, justifyContent: "center", paddingLeft: 12 }}>
+            <StillText text={right} color={C.ink2} size={15} />
+          </Pressable>
+        )}
+      </View>
+      <Progress step={step} from={from} />
     </Animated.View>
   );
 }
 
 export function OnboardingFlow() {
   const params = useLocalSearchParams<{ step?: string; still?: string }>();
-  const still = params.still === "1";
+  const still = __DEV__ && params.still === "1";
   const requested = Number(params.step);
   const initial = resolveStep(requested === 0 || Number.isNaN(requested) ? 1 : requested);
   const C = usePalette();
   const night = usePrefs((state) => state.appearance) === "night";
+  const savedName = usePrefs((state) => state.displayName);
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   const completeOnboarding = usePrefs((state) => state.completeOnboarding);
   const [step, setStep] = useState<OnboardingStep>(initial);
   const [prev, setPrev] = useState<OnboardingStep | null>(null);
-  const [name, setName] = useState("");
-  const [nameChosen, setNameChosen] = useState(false);
+  const [name, setName] = useState(savedName);
+  const [nameChosen, setNameChosen] = useState(savedName.trim().length > 0);
   const [plan, setPlan] = useState<0 | 1>(0);
   const [sheet, setSheet] = useState(false);
   const direction = useRef<1 | -1>(1);
   const generation = useRef(0);
   const intro = useRef(initial === 1);
   const celebrated = useRef<OnboardingStep | null>(null);
+  const arrivedAt = useRef(Date.now());
+  const scrollRef = useRef<ScrollView>(null);
   const fresco = useSharedValue(initial === 1 ? 1 : 0);
   const reduced = useReducedMotion();
-  const pinned = step <= 4;
   const playIntro = initial === 1 && !still && !reduced;
   const foot = useSharedValue(playIntro ? 16 : 0);
   const footOpacity = useSharedValue(playIntro ? 0 : 1);
 
   useEffect(() => {
     if (!playIntro) return;
-    footOpacity.set(withDelay(60, withTiming(1, { duration: 160, easing: EASE_OUT })));
+    footOpacity.set(withDelay(60, withTiming(1, { duration: 160, ...FADE })));
     foot.set(withDelay(60, withSpring(0, { duration: 240, dampingRatio: 0.62 })));
   }, [foot, footOpacity, playIntro]);
 
   useEffect(() => {
     const target = step === 1 ? 1 : 0;
     if (fresco.get() === target) return;
-    fresco.set(withTiming(target, { duration: reduced ? 200 : step === 1 ? 200 : 240, easing: EASE_OUT }));
+    fresco.set(withTiming(target, { duration: reduced ? 200 : step === 1 ? 200 : 240, ...FADE }));
   }, [fresco, reduced, step]);
 
   useEffect(() => {
+    arrivedAt.current = Date.now();
     if (step !== 8 || celebrated.current === 8 || still) return;
     celebrated.current = 8;
     successHaptic();
@@ -1183,9 +1260,11 @@ export function OnboardingFlow() {
 
   const go = (next: OnboardingStep | "done", choice: string | null = nameChosen ? name.trim() : null) => {
     if (next === "done") {
+      if (Date.now() - arrivedAt.current < 150) return;
       finish(choice);
       return;
     }
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
     const steps = activeOnboardingSteps();
     direction.current = steps.indexOf(next) >= steps.indexOf(step) ? 1 : -1;
     if (step === 1) intro.current = false;
@@ -1193,6 +1272,26 @@ export function OnboardingFlow() {
     setPrev(step);
     setStep(next);
   };
+
+  const goRef = useRef(go);
+  goRef.current = go;
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  const sheetRef = useRef(sheet);
+  sheetRef.current = sheet;
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (sheetRef.current) {
+        setSheet(false);
+        return true;
+      }
+      const previous = prevStep(stepRef.current);
+      if (!previous) return false;
+      goRef.current(previous);
+      return true;
+    });
+    return () => sub.remove();
+  }, []);
 
   const onSkip = () => go(skipTarget(step));
   const onContinue = () => {
@@ -1205,67 +1304,85 @@ export function OnboardingFlow() {
     go(nextStep(7), "");
   };
 
-  const right =
-    step === 7 || step === 8 ? `STEP ${stepIndex(step) + 1} OF ${activeOnboardingSteps().length}` : step >= 11 ? "Not now" : "Skip";
-
-  const render = (which: OnboardingStep, openingIntro: boolean) =>
-    which === 1 && openingIntro ? (
+  const bodyFor = (which: OnboardingStep, settled: boolean) =>
+    which === 1 && !settled && intro.current ? (
       <Opening intro still={still} onSkip={onSkip} />
     ) : (
-      stepBody(which, still, name, setName, plan, setPlan, () => {
-      setSheet(true);
-      }, () => go(resolveStep(7), nameChosen ? name.trim() : null), onSkip)
+      stepBody(
+        which,
+        settled || still,
+        name,
+        setName,
+        plan,
+        setPlan,
+        () => setSheet(true),
+        () => go(resolveStep(7), nameChosen ? name.trim() : null),
+        onSkip,
+        onContinue,
+      )
     );
+
+  const column = (which: OnboardingStep, settled: boolean, from: OnboardingStep | null) => {
+    const pinned = pinnedContinue(which);
+    const centered = which >= 5 && which <= 10;
+    return (
+      <View style={{ flex: 1 }}>
+        {which === 1 ? null : (
+          <StepChrome
+            step={which}
+            from={from}
+            appear={!settled && from === 1}
+            onBack={() => {
+              const previous = prevStep(which);
+              if (previous) go(previous);
+            }}
+            onSkip={onSkip}
+          />
+        )}
+        <ScrollView
+          ref={settled ? undefined : scrollRef}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: which === 1 ? 0 : 24,
+            paddingTop: which === 1 ? 8 : 18,
+            paddingBottom: pinned ? 8 : Math.max(insets.bottom, 16),
+          }}
+        >
+          <Enter token={`${which}-${settled ? "out" : "in"}`} direction={direction.current} play={!settled && !still} center={centered}>
+            {bodyFor(which, settled || which !== step)}
+          </Enter>
+          {which === 6 || pinned ? null : (
+            <View style={{ gap: 8, marginTop: 16 }}>
+              <PrimaryButton label={which === 7 ? "Begin" : "Continue"} onPress={onContinue} />
+              {which === 5 ? <TextButton label="Skip for now" onPress={onContinue} /> : null}
+              {which === 7 ? <TextButton label="Continue without a name" onPress={onWithoutName} /> : null}
+            </View>
+          )}
+        </ScrollView>
+        {pinned ? (
+          <Animated.View style={[{ paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 16) }, !settled && which === 1 ? footStyle : null]}>
+            <PrimaryButton label={which === 7 ? "Begin" : "Continue"} onPress={onContinue} />
+          </Animated.View>
+        ) : null}
+      </View>
+    );
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper, alignItems: "center" }}>
       <View style={{ flex: 1, width: "100%", maxWidth: 480 }}>
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, frescoStyle]}>
-          <Image source={require("@/assets/onboarding/fresco-sky.jpg")} resizeMode="cover" style={StyleSheet.absoluteFill} />
+          <Image source={require("@/assets/onboarding/fresco-sky.jpg")} resizeMode="cover" style={{ width: "100%", height: "100%" }} />
           {night ? <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(20,14,10,0.58)" }]} /> : null}
         </Animated.View>
         <View style={{ flex: 1, paddingTop: Math.max(insets.top, 12), paddingBottom: keyboard }}>
-          {step === 1 ? null : (
-            <View style={{ paddingHorizontal: 24, gap: 8, zIndex: 2 }}>
-              <View style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => { const previous = prevStep(step); if (previous) go(previous); }} hitSlop={8} style={{ minHeight: 44, justifyContent: "center", paddingRight: 12 }}>
-                  <StillText text="‹ Back" color={C.rubric} size={15} />
-                </Pressable>
-                {step === 7 || step === 8 ? (
-                  <StillText text={right} color={C.ink2} size={11} weight="semibold" />
-                ) : (
-                  <Pressable accessibilityRole="button" accessibilityLabel={right} onPress={onSkip} hitSlop={8} style={{ minHeight: 44, justifyContent: "center", paddingLeft: 12 }}>
-                    <StillText text={right} color={C.ink2} size={15} />
-                  </Pressable>
-                )}
-              </View>
-              <Progress step={step} />
-            </View>
-          )}
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingHorizontal: step === 1 ? 0 : 24, paddingTop: step === 1 ? 8 : 18, paddingBottom: pinned ? 8 : Math.max(insets.bottom, 16) }}>
-            <View style={{ flexGrow: 1 }}>
-              {prev != null ? (
-                <Leave direction={direction.current} generation={generation.current} onDone={(gen) => { if (gen === generation.current) setPrev(null); }}>
-                  {render(prev, false)}
-                </Leave>
-              ) : null}
-              <Enter token={String(step)} direction={direction.current} play={!still}>
-                {render(step, intro.current && step === 1)}
-              </Enter>
-            </View>
-            {pinned ? null : (
-              <View style={{ gap: 8, marginTop: 16 }}>
-                <PrimaryButton label={step === 7 ? "Begin" : "Continue"} onPress={onContinue} />
-                {step === 5 ? <TextButton label="Skip for now" onPress={onContinue} /> : null}
-                {step === 7 ? <TextButton label="Continue without a name" onPress={onWithoutName} /> : null}
-              </View>
-            )}
-          </ScrollView>
-          {pinned ? (
-            <Animated.View style={[{ paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 16) }, footStyle]}>
-              <PrimaryButton label="Continue" onPress={onContinue} />
-            </Animated.View>
+          {prev != null ? (
+            <Leave direction={direction.current} generation={generation.current} onDone={(gen) => { if (gen === generation.current) setPrev(null); }}>
+              {column(prev, true, null)}
+            </Leave>
           ) : null}
+          {column(step, false, prev)}
         </View>
         <AccountSheet
           open={sheet}

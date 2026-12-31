@@ -52,7 +52,7 @@ function RootLayoutNav() {
   return (
     <Stack screenOptions={stackOptions}>
       <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="onboarding/[step]" options={{ presentation: "modal", headerShown: false }} />
+      <Stack.Screen name="onboarding/[step]" options={{ presentation: "modal", headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="prayers/[slug]" options={{ presentation: "modal", headerShown: false }} />
       <Stack.Screen name="saints/[id]" options={{ presentation: "modal", headerShown: false }} />
       <Stack.Screen name="bookmarks" options={{ presentation: "modal", headerShown: false }} />
