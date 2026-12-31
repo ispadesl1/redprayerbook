@@ -536,7 +536,7 @@ function Opening({ intro, still, onSkip }: { intro: boolean; still: boolean; onS
 function DevicePreview({ which }: { which: PreviewId }) {
   const night = usePrefs((state) => state.appearance) === "night";
   return (
-    <View style={{ flex: 1, minHeight: 180, alignItems: "center", justifyContent: "center", marginVertical: 8 }}>
+    <View style={{ flex: 1, minHeight: 180, maxHeight: 460, alignItems: "center", justifyContent: "center", marginVertical: 8 }}>
       <View
         style={{
           width: 220,
@@ -1101,7 +1101,6 @@ type Pane = {
  */
 function StepPane({
   id,
-  step,
   live,
   enter,
   direction,
@@ -1110,7 +1109,6 @@ function StepPane({
   children,
 }: {
   id: number;
-  step: OnboardingStep;
   live: boolean;
   enter: boolean;
   direction: 1 | -1;
@@ -1160,12 +1158,12 @@ function StepPane({
     opacity: opacity.get(),
     transform: [{ translateY: y.get() }, { scale: scale.get() }],
   }));
-  const phase = live ? "live" : "leave";
   return (
     <Animated.View
       pointerEvents={live ? "auto" : "none"}
-      testID={`onboarding-pane-${step}`}
-      {...(Platform.OS === "web" ? ({ dataSet: { phase, step: String(step) } } as object) : null)}
+      importantForAccessibility={live ? "auto" : "no-hide-descendants"}
+      accessibilityElementsHidden={!live}
+      {...(Platform.OS === "web" && !live ? ({ "aria-hidden": true, inert: "" } as object) : null)}
       style={[StyleSheet.absoluteFill, { zIndex: live ? 1 : 2 }, style]}
     >
       {children}
@@ -1365,53 +1363,8 @@ export function OnboardingFlow() {
         </Animated.View>
         <View style={{ flex: 1, paddingTop: Math.max(insets.top, 12), paddingBottom: keyboard }}>
           <View style={{ flex: 1 }}>
-            {panes.map((pane) => {
-              const live = pane.id === liveId;
-              const pinned = pinnedContinue(pane.step);
-              const centered = pane.step >= 5 && pane.step <= 10;
-              return (
-                <StepPane
-                  key={pane.id}
-                  id={pane.id}
-                  step={pane.step}
-                  live={live}
-                  enter={pane.enter}
-                  direction={live ? pane.direction : direction.current}
-                  still={still}
-                  onDone={dropPane}
-                >
-                  <ScrollView
-                    testID="onboarding-scroll"
-                    keyboardShouldPersistTaps="handled"
-                    contentContainerStyle={{
-                      flexGrow: 1,
-                      paddingHorizontal: pane.step === 1 ? 0 : 24,
-                      paddingTop: pane.step === 1 ? 8 : CHROME_BLOCK + 18,
-                      paddingBottom: pinned ? 8 + CONTINUE_BLOCK + insetPad : insetPad,
-                    }}
-                  >
-                    <View style={{ flexGrow: 1, alignSelf: "stretch", justifyContent: centered ? "center" : "flex-start" }}>
-                      <View
-                        testID="onboarding-mark"
-                        collapsable={false}
-                        {...(Platform.OS === "web" ? ({ dataSet: { mark: String(pane.step), phase: live ? "live" : "leave" } } as object) : null)}
-                      >
-                        {bodyFor(pane)}
-                      </View>
-                    </View>
-                    {pane.step === 6 || pinned ? null : (
-                      <View style={{ gap: 8, marginTop: 16, opacity: live ? 1 : 0 }} pointerEvents={live ? "auto" : "none"}>
-                        <PrimaryButton label={pane.step === 7 ? "Begin" : "Continue"} onPress={onContinue} />
-                        {pane.step === 5 ? <TextButton label="Skip for now" onPress={onContinue} /> : null}
-                        {pane.step === 7 ? <TextButton label="Continue without a name" onPress={onWithoutName} /> : null}
-                      </View>
-                    )}
-                  </ScrollView>
-                </StepPane>
-              );
-            })}
             {step === 1 ? null : (
-              <View style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 3 }} pointerEvents="box-none" testID="onboarding-chrome">
+              <View style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 3 }} pointerEvents="box-none">
                 <StepChrome
                   step={step}
                   from={from}
@@ -1424,9 +1377,49 @@ export function OnboardingFlow() {
                 />
               </View>
             )}
+            {panes.map((pane) => {
+              const live = pane.id === liveId;
+              const pinned = pinnedContinue(pane.step);
+              const centered = pane.step >= 5 && pane.step <= 10;
+              return (
+                <StepPane
+                  key={pane.id}
+                  id={pane.id}
+                  live={live}
+                  enter={pane.enter}
+                  direction={live ? pane.direction : direction.current}
+                  still={still}
+                  onDone={dropPane}
+                >
+                  <ScrollView
+                    keyboardShouldPersistTaps="handled"
+                    style={{
+                      marginTop: pane.step === 1 ? 0 : CHROME_BLOCK,
+                      marginBottom: pinned ? CONTINUE_BLOCK + insetPad : 0,
+                    }}
+                    contentContainerStyle={{
+                      flexGrow: 1,
+                      paddingHorizontal: pane.step === 1 ? 0 : 24,
+                      paddingTop: pane.step === 1 ? 8 : 18,
+                      paddingBottom: pinned ? 8 : insetPad,
+                    }}
+                  >
+                    <View style={{ flexGrow: 1, alignSelf: "stretch", justifyContent: centered ? "center" : "flex-start" }}>
+                      {bodyFor(pane)}
+                    </View>
+                    {pane.step === 6 || pinned ? null : (
+                      <View style={{ gap: 8, marginTop: 16, opacity: live ? 1 : 0 }} pointerEvents={live ? "auto" : "none"}>
+                        <PrimaryButton label={pane.step === 7 ? "Begin" : "Continue"} onPress={onContinue} />
+                        {pane.step === 5 ? <TextButton label="Skip for now" onPress={onContinue} /> : null}
+                        {pane.step === 7 ? <TextButton label="Continue without a name" onPress={onWithoutName} /> : null}
+                      </View>
+                    )}
+                  </ScrollView>
+                </StepPane>
+              );
+            })}
             {pinnedContinue(step) ? (
               <Animated.View
-                testID="onboarding-continue"
                 pointerEvents="box-none"
                 style={[{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 3, paddingHorizontal: 24, paddingBottom: insetPad }, step === 1 && playIntro ? footStyle : null]}
               >
