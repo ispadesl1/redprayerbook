@@ -2,7 +2,7 @@ import { useState } from "react";
 import { View, Text, TextInput, Pressable, KeyboardAvoidingView, Platform } from "react-native";
 import { EaseModal } from "@/components/ui/manuscript";
 import { usePalette } from "@/hooks/usePalette";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 
 type Props = {
   totalPages: number;
@@ -26,7 +26,7 @@ export function PageJumpSheet({ totalPages, currentIndex, onJump, visible, onClo
     <EaseModal visible={visible} onClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <View style={{ backgroundColor: C.paper, borderTopWidth: 1, borderColor: C.rule, padding: 24, paddingBottom: 36 }}>
-          <Text style={{ fontFamily: fonts.medium, fontSize: 22, color: C.ink, textAlign: "center", marginBottom: 18 }}>
+          <Text style={[type.title22, { color: C.ink, textAlign: "center", marginBottom: 18 }]}>
             Jump to page
           </Text>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: 20 }}>

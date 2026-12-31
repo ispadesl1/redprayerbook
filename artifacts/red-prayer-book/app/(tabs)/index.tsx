@@ -26,7 +26,7 @@ import { getPrayerBySlug } from "@/lib/prayers";
 import { isHourKept, localYmd, usePrefs } from "@/lib/prefs";
 import { CALENDAR_NAMES } from "@/lib/readings";
 import { prayedLine } from "@/lib/rules";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 
 const TODAYS_PRAYER =
   "Lord, teach me to pray with my whole heart, and in Your will, not mine, be done.";
@@ -72,7 +72,7 @@ function HourAndFast({
   return (
     <View>
       <SmallCaps>The hour</SmallCaps>
-      <Text style={{ fontFamily: fonts.medium, fontSize: 27, lineHeight: 32, color: C.ink, marginTop: 4 }}>
+      <Text style={[type.display27, { color: C.ink, marginTop: 4 }]}>
         {hour.name}{" "}
         <Text style={{ fontFamily: fonts.italic, fontSize: 19, color: C.ink2 }}>{hour.greekName}</Text>
       </Text>
@@ -192,7 +192,7 @@ function SaintPlate({
       ) : (
         <View style={{ marginTop: 8, minHeight: 96 }}>
           <Text style={{ fontFamily: fonts.regular, fontSize: 18, lineHeight: 22, color: C.rubric }}>✠</Text>
-          <Text style={{ fontFamily: fonts.medium, fontSize: 20, lineHeight: 26, color: C.ink, marginTop: 4 }}>
+          <Text style={[type.display20, { color: C.ink, marginTop: 4 }]}>
             {name || (failed ? "Commemorations unavailable" : " ")}
           </Text>
           {season ? (

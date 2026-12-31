@@ -32,7 +32,7 @@ import { RULE_LABELS, isRuleId, laterRule, ruleForHour, rulePrayers, type RuleId
 import type { Prayer } from "@/lib/prayers";
 import { EASE_OUT, motion } from "@/theme/motion";
 import { hitTarget, rounded } from "@/theme/spacing";
-import { face } from "@/theme/typography";
+import { face, type } from "@/theme/typography";
 
 const SIDE = 22;
 const GAP = 10;
@@ -391,7 +391,7 @@ function Marked({ rule, onDone }: { rule: RuleId; onDone: () => void }) {
           <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.rubric, alignItems: "center", justifyContent: "center" }}>
             <Icon name="check" size={26} color={C.onRubric} />
           </View>
-          <Text accessibilityRole="header" style={[face("medium", 24, C.ink, 1.15), { textAlign: "center" }]}>
+          <Text accessibilityRole="header" style={[type.display24Close, { color: C.ink, textAlign: "center" }]}>
             {RULE_LABELS[rule]} rule marked as prayed
           </Text>
           <Text style={[face("italic", 16, C.ink2), { textAlign: "center" }]}>Glory to God.</Text>

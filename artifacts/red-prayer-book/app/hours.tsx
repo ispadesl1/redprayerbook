@@ -20,7 +20,7 @@ import {
   type CanonicalHour,
 } from "@/lib/canonicalHours";
 import { isHourKept, localYmd, usePrefs } from "@/lib/prefs";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 
 export default function HoursScreen() {
   const C = usePalette();
@@ -89,7 +89,7 @@ export default function HoursScreen() {
           })}
         </View>
         <Ornament />
-        <Text style={{ fontFamily: fonts.medium, fontSize: 32, lineHeight: 38, color: C.ink, textAlign: "center" }}>
+        <Text style={[type.display32, { color: C.ink, textAlign: "center" }]}>
           {current.name}
         </Text>
         <Text style={{ fontFamily: fonts.italic, fontSize: 18, color: C.ink2, textAlign: "center", marginTop: 4 }}>

@@ -14,7 +14,7 @@ import {
   SINGLE_FASTS,
   type FastingPeriod,
 } from "@/lib/fasting";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 
 export default function FastingScreen() {
   const C = usePalette();
@@ -30,7 +30,7 @@ export default function FastingScreen() {
       <StackBar title="Fasting" onBack={() => router.back()} />
       <ManuscriptScroll>
         <SmallCaps>Today</SmallCaps>
-        <Text style={{ fontFamily: fonts.medium, fontSize: 28, lineHeight: 34, color: C.ink, marginTop: 6 }}>{status.label}</Text>
+        <Text style={[type.display28, { color: C.ink, marginTop: 6 }]}>{status.label}</Text>
         <Text style={{ fontFamily: fonts.italic, fontSize: 18, color: C.ink2, marginTop: 4 }}>
           {status.sublabel} · {getStrictnessLabel(status.strictness)}
         </Text>

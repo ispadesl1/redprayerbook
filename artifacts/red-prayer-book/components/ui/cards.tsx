@@ -6,7 +6,7 @@ import { useLargeText } from "@/hooks/useLargeText";
 import { usePalette } from "@/hooks/usePalette";
 import { announce } from "@/lib/announce";
 import { rounded } from "@/theme/spacing";
-import { face } from "@/theme/typography";
+import { face, type } from "@/theme/typography";
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const C = usePalette();
@@ -77,7 +77,7 @@ export function EmptyCard({
       <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" }}>
         <Icon name={icon} size={24} color={C.rubric} />
       </View>
-      <Text accessibilityRole="header" style={[face("medium", 22, C.ink, 1.15), { textAlign: "center" }]}>
+      <Text accessibilityRole="header" style={[type.display22Close, { color: C.ink, textAlign: "center" }]}>
         {title}
       </Text>
       <Text style={[face("italic", 16, C.ink2, 1.35), { textAlign: "center" }]}>{body}</Text>

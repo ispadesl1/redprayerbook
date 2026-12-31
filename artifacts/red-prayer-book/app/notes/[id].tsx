@@ -12,7 +12,7 @@ import { goBackOr } from "@/lib/navigation";
 import { deleteNote, discardEmptyNote, flushNotes, loadNotes, useNotes, writeNote } from "@/lib/notes";
 import { dayLabel } from "@/lib/when";
 import { hitTarget } from "@/theme/spacing";
-import { face, fonts } from "@/theme/typography";
+import { face, type } from "@/theme/typography";
 
 const leave = () => goBackOr("/notes");
 
@@ -112,7 +112,7 @@ function NoteEditor({ id }: { id: string }) {
               returnKeyType="next"
               submitBehavior="submit"
               onSubmitEditing={() => bodyRef.current?.focus()}
-              style={[{ minHeight: hitTarget, paddingVertical: 0, fontFamily: fonts.medium, fontSize: 28, color: C.ink }, unboxed]}
+              style={[type.note28, { minHeight: hitTarget, paddingVertical: 0, color: C.ink }, unboxed]}
               {...field}
             />
             <CardRule />

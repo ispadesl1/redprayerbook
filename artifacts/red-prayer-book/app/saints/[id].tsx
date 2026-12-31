@@ -5,7 +5,7 @@ import { useLiturgicalDay } from "@/hooks/useCalendarData";
 import { usePalette } from "@/hooks/usePalette";
 import { commemorationLabel, lifeForName, saintOfTheDay, CALENDAR_CREDIT, MONTHS } from "@/lib/calendar";
 import { usePrefs } from "@/lib/prefs";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 
 function dateFromId(id: string | undefined): Date {
   if (id && /^\d{4}-\d{2}-\d{2}$/.test(id)) {
@@ -36,7 +36,7 @@ export default function SaintDetail() {
         <SmallCaps>
           {date.getDate()} {MONTHS[date.getMonth()]} {date.getFullYear()}
         </SmallCaps>
-        <Text style={{ fontFamily: fonts.medium, fontSize: 32, lineHeight: 38, color: C.ink, marginTop: 8 }}>{heading}</Text>
+        <Text style={[type.display32, { color: C.ink, marginTop: 8 }]}>{heading}</Text>
         {loading ? (
           <Text style={{ fontFamily: fonts.italic, fontSize: 18, lineHeight: 28, color: C.ink2, marginTop: 16 }}>
             Loading the life…

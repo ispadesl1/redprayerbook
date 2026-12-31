@@ -16,7 +16,7 @@ import { ServiceConnect } from "@/components/ServiceConnect";
 import { usePalette } from "@/hooks/usePalette";
 import { goBack } from "@/lib/navigation";
 import { apiBase, probeService, responseIsUnconfigured, type ServiceState } from "@/lib/service";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 import { spacing } from "@/theme/spacing";
 
 const API_BASE = apiBase() ?? "";
@@ -267,7 +267,7 @@ export default function CompanionScreen() {
           <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 22, lineHeight: 26 }}>‹</Text>
         </Pressable>
         <View style={{ flex: 1, paddingLeft: 8 }}>
-          <Text style={{ color: C.ink, fontFamily: fonts.medium, fontSize: 22, lineHeight: 28 }}>
+          <Text style={[type.display22, { color: C.ink }]}>
             Companion
           </Text>
           <Text style={{ color: C.ink2, fontFamily: fonts.italic, fontSize: 16, lineHeight: 22 }}>
@@ -286,7 +286,7 @@ export default function CompanionScreen() {
             {/* Welcome */}
             <View style={{ paddingTop: 28, paddingHorizontal: 22, paddingBottom: 12 }}>
               <Text style={{ color: C.rubric, fontFamily: fonts.regular, fontSize: 18, lineHeight: 24, textAlign: "center" }}>✠</Text>
-              <Text style={{ color: C.ink, fontFamily: fonts.medium, fontSize: 28, lineHeight: 34, textAlign: "center", marginTop: 12 }}>
+              <Text style={[type.display28, { color: C.ink, textAlign: "center", marginTop: 12 }]}>
                 Glory to God for all things
               </Text>
               <Text style={{ color: C.ink2, fontFamily: fonts.italic, fontSize: 18, lineHeight: 28, textAlign: "center", marginTop: 10 }}>

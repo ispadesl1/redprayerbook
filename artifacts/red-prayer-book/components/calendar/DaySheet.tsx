@@ -10,7 +10,7 @@ import { dayNotes, dayTitle, fastLines, MONTHS, WEEKDAYS, type LiturgicalDay, ty
 import { namesVerses } from "@/lib/passages";
 import { localYmd, type CalendarStyle } from "@/lib/prefs";
 import { readingIn } from "@/lib/readings";
-import { fonts } from "@/theme/typography";
+import { fonts, type } from "@/theme/typography";
 
 type Props = {
   date: Date;
@@ -41,11 +41,11 @@ export function DayEntry({ date, style, day, loading, failed, textFailed, onRetr
         <SmallCaps size={15}>{church}</SmallCaps>
         <View style={{ minHeight: 64, marginTop: 6 }}>
           {heading ? (
-            <Text style={{ fontFamily: fonts.medium, fontSize: 22, lineHeight: 28, color: C.ink }} numberOfLines={2}>
+            <Text style={[type.display22, { color: C.ink }]} numberOfLines={2}>
               {heading}
             </Text>
           ) : failed ? (
-            <Text style={{ fontFamily: fonts.medium, fontSize: 22, lineHeight: 28, color: C.ink }}>Commemorations unavailable</Text>
+            <Text style={[type.display22, { color: C.ink }]}>Commemorations unavailable</Text>
           ) : (
             <Text style={{ fontFamily: fonts.italic, fontSize: 18, lineHeight: 28, color: C.ink2 }}>
               {loading ? "Loading the commemorations…" : "No commemoration was listed for this day."}
